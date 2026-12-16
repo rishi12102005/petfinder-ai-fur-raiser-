@@ -111,6 +111,33 @@ export function buildAdoptionFeatureVector(profile, model) {
   vec.push(Number(profile.Breed2 ?? 0) > 0 ? 1 : 0);
   vec.push(Number(profile.Fee ?? 0) === 0 ? 1 : 0);
 
+  // Domain interaction features (mirrored in notebook shared-features)
+  const type = vec[0];
+  const age = vec[1];
+  const color1 = vec[5];
+  const color2 = vec[6];
+  const color3 = vec[7];
+  const vacc = vec[10];
+  const deworm = vec[11];
+  const ster = vec[12];
+  const qty = vec[14];
+  const fee = vec[15];
+  const video = vec[17];
+  const photo = vec[18];
+
+  vec.push(Math.log1p(Math.max(age, 0)));
+  vec.push(age <= 3 ? 1 : 0);
+  vec.push(age >= 60 ? 1 : 0);
+  vec.push(qty > 1 ? 1 : 0);
+  vec.push((vacc === 1 ? 1 : 0) + (deworm === 1 ? 1 : 0) + (ster === 1 ? 1 : 0));
+  vec.push((vacc === 3 ? 1 : 0) + (deworm === 3 ? 1 : 0) + (ster === 3 ? 1 : 0));
+  vec.push((color1 > 0 ? 1 : 0) + (color2 > 0 ? 1 : 0) + (color3 > 0 ? 1 : 0));
+  vec.push(photo > 0 ? 1 : 0);
+  vec.push(video > 0 ? 1 : 0);
+  vec.push(photo / Math.max(qty, 1));
+  vec.push(fee / Math.max(qty, 1));
+  vec.push((type === 2 ? 1 : 0) * age);
+
   if (model.tfidf_vocab && model.tfidf_idf) {
     const tfidfVec = computeTfidf(desc, model.tfidf_vocab, model.tfidf_idf);
     for (let i = 0; i < tfidfVec.length; i++) {

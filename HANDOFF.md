@@ -8,7 +8,7 @@ The models are trained on the competition data and the app uses them. The app ha
 
 | Model | Result | Baseline |
 |---|---|---|
-| Long-stay risk (LightGBM) | ROC-AUC 0.692 | 0.652 logistic regression |
+| Long-stay risk (LightGBM) | ROC-AUC 0.695 (ECE 0.005) | 0.678 logistic regression |
 | Photo popularity (MobileNetV3-Small) | RMSE 19.45 | 20.59 constant guess |
 
 ## Commands
@@ -16,7 +16,7 @@ The models are trained on the competition data and the app uses them. The app ha
 Setup and the notebook command are in `README.md`.
 
 ```powershell
-python -m pytest tests/ -v
+python -m pytest tests/ -v --basetemp=".pytest_tmp"
 node tests/test_app_logic.mjs
 node tests/browser_check.mjs   # add --base-url <address> for a deployed site
 python -m http.server 8080 --directory app

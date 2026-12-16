@@ -197,6 +197,10 @@ try {
     locked: document.getElementById('cost-foodPerPetMonth').disabled,
     summary: document.getElementById('pool-summary').textContent }`);
   check(after.ledger === 1 && after.locked, 'a pledge is recorded and locks the cost boxes');
+  await click('#reset-campaign-btn');
+  const afterReset = await evaluate(`return { ledger: document.querySelectorAll('.ledger-entry').length,
+    locked: document.getElementById('cost-foodPerPetMonth').disabled }`);
+  check(afterReset.ledger === 0 && !afterReset.locked, 'reset campaign clears pledges and unlocks costs');
   await click('[data-view=sponsor]');
   await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await wait(300);

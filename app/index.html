@@ -137,6 +137,15 @@
         </div>
       </div>
 
+      <h3>Key Care &amp; Risk Drivers</h3>
+      <ul id="risk-factors-list" class="tips-list">
+        <li>Run analysis to see profile care drivers.</li>
+      </ul>
+      <div class="action-row">
+        <button type="button" id="copy-summary-btn" class="btn-secondary" disabled>Copy Campaign Summary</button>
+        <span id="copy-status" class="muted" role="status"></span>
+      </div>
+
       <h3>Photo Appeal Tips</h3>
       <p class="muted">The score estimates page views from the photo alone. It is a weak signal and does not predict donations.</p>
       <ul id="photo-tips-list" class="tips-list">
@@ -158,7 +167,10 @@
     </div>
 
     <section id="view-donor" class="card hidden">
-      <h2>Care Milestones <span class="badge badge-sim">Simulated Sandbox Payments</span></h2>
+      <div class="section-head">
+        <h2>Care Milestones <span class="badge badge-sim">Simulated Sandbox Payments</span></h2>
+        <button type="button" id="reset-campaign-btn" class="btn-secondary hidden">Start New Campaign (Reset Pledges)</button>
+      </div>
       <p class="muted">Care costs are planning estimates in Malaysian ringgit, not clinic quotes. The rescuer can edit them.</p>
       <div id="milestones-list" class="milestones-list"></div>
 

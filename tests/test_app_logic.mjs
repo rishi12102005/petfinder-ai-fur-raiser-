@@ -126,6 +126,6 @@ const mockModel = {
   trees: [{ split_feature: 0, decision_type: '<=', threshold: 5, default_left: true, left_child: { leaf_value: -1.0 }, right_child: { leaf_value: 1.0 } }]
 };
 assert.ok(predictLightGBM(mockModel, [10]) > 0.7);
-assert.ok(buildAdoptionFeatureVector({ Type: 1, Age: 12, Description: 'dog' }, { tfidf_vocab: {}, tfidf_idf: [] }).length === 24);
+assert.equal(buildAdoptionFeatureVector({ Type: 1, Age: 12, Description: 'dog' }, { tfidf_vocab: {}, tfidf_idf: [] }).length, 36);
 
 console.log('ALL JS TESTS PASSED');

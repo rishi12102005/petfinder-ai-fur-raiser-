@@ -26,6 +26,8 @@ let photo = null; // { score, tips } for the current upload
 let photoRequest = 0;
 let previewUrl = null;
 let plan = null;
+let currentDisplay = null;
+let currentDrivers = [];
 let ledger = [];
 const costs = { ...CARE_COSTS_MYR };
 let rateState = { timestamps: [], lastPledgeAt: 0 };
@@ -34,6 +36,8 @@ const $ = (id) => document.getElementById(id);
 const form = $('pet-form');
 const photoInput = $('photo-input');
 const analyzeBtn = $('analyze-btn');
+const copySummaryBtn = $('copy-summary-btn');
+const resetCampaignBtn = $('reset-campaign-btn');
 const presetButtons = [$('preset-senior-dog'), $('preset-kitten-litter')];
 
 async function fetchJson(path) {
@@ -110,22 +114,51 @@ function showError(el, msg) {
 
 function clearPlan() {
   plan = null;
+  currentDisplay = null;
+  currentDrivers = [];
   for (const id of ['metric-risk', 'metric-paw', 'metric-goal']) $(id).textContent = '—';
+  $('risk-factors-list').replaceChildren(element('li', 'Run analysis to see profile care drivers.'));
+  copySummaryBtn.disabled = true;
+  $('copy-status').textContent = '';
   $('photo-tips-list').replaceChildren();
   $('milestones-list').replaceChildren(element('p', 'No campaign yet. Run the analysis in the rescuer view.', 'muted'));
   showError($('pledge-error'), '');
 }
 
+function summarizeDrivers(profile) {
+  const drivers = [];
+  if (Number(profile.Age) >= 60) drivers.push(`Senior age (${profile.Age} months) increases expected shelter stay.`);
+  else if (Number(profile.Age) <= 3) drivers.push(`Young puppy/kitten (${profile.Age} months) needs early feeding & vaccines.`);
+  if (Number(profile.Health) === 3) drivers.push('Serious medical condition requires urgent veterinary treatment.');
+  else if (Number(profile.Health) === 2) drivers.push('Minor injury flagged for recovery support.');
+  if (Number(profile.Quantity) > 1) drivers.push(`Litter/group of ${profile.Quantity} multiplies food and preventive care costs.`);
+  const uncare = [
+    Number(profile.Vaccinated) !== 1 && 'vaccination',
+    Number(profile.Dewormed) !== 1 && 'deworming',
+    Number(profile.Sterilized) !== 1 && 'spay/neuter'
+  ].filter(Boolean);
+  if (uncare.length) drivers.push(`Pending preventive care: ${uncare.join(', ')}.`);
+  if (Number(profile.PhotoAmt) <= 1) drivers.push('Only 0–1 profile photos listed; adding clear photos can improve visibility.');
+  if (!drivers.length) drivers.push('Standard preventive care and food buffer based on profile.');
+  return drivers;
+}
+
 function runAnalysis() {
   if (!adoptionModel) return;
+  if (ledger.length > 0) {
+    showError($('form-error'), 'A simulated pledge is active. Click "Start New Campaign (Reset Pledges)" in Donor view to test a new pet.');
+    return;
+  }
   clearPlan();
   const validation = validateProfileInput(readFormProfile());
   showError($('form-error'), validation.errors.join(' '));
   if (!validation.ok) return;
 
-  const { profile } = validation;
+  const { profile, display } = validation;
   const longStayProb = predictLightGBM(adoptionModel, buildAdoptionFeatureVector(profile, adoptionModel));
   plan = computeCarePlan(profile, longStayProb, costs);
+  currentDisplay = display;
+  currentDrivers = summarizeDrivers(profile);
   renderPlan();
 }
 
@@ -133,6 +166,8 @@ function renderPlan() {
   $('metric-risk').textContent = `${(plan.longStayProb * 100).toFixed(1)}% (${plan.urgencyTier})`;
   $('metric-paw').textContent = photo ? `${photo.score.toFixed(0)} / 100` : 'No Photo';
   $('metric-goal').textContent = formatMyr(plan.goalSen);
+  $('risk-factors-list').replaceChildren(...currentDrivers.map((d) => element('li', d)));
+  copySummaryBtn.disabled = false;
   const noTips = photo ? 'No photo problem detected.' : 'No photo analysed. Upload one to get tips.';
   const tips = photo?.tips.length ? photo.tips : [noTips];
   $('photo-tips-list').replaceChildren(...tips.map((t) => element('li', t)));
@@ -202,9 +237,27 @@ function handlePledge(milestoneId, amountMyr) {
   ledger = result.ledger;
   plan.milestones = result.milestones;
   for (const input of costInputs) input.disabled = true; // goals must not move under pledged money
-  $('cost-note').textContent = 'Costs are locked because a pledge exists. Reload the page to start again.';
+  analyzeBtn.disabled = true;
+  for (const b of presetButtons) b.disabled = true;
+  resetCampaignBtn.classList.remove('hidden');
+  $('cost-note').textContent = 'Costs and profile are locked because a pledge exists. Reset pledges in Donor view to start a new campaign.';
   renderPlan();
   renderLedger();
+  renderPool();
+}
+
+function resetCampaign() {
+  ledger = [];
+  rateState = { timestamps: [], lastPledgeAt: 0 };
+  for (const input of costInputs) input.disabled = false;
+  analyzeBtn.disabled = !adoptionModel;
+  for (const b of presetButtons) b.disabled = !adoptionModel;
+  resetCampaignBtn.classList.add('hidden');
+  $('cost-note').textContent = 'Edit these to match your clinic. They lock after the first pledge.';
+  $('ledger-list').replaceChildren(element('p', 'No simulated pledges recorded yet.', 'muted'));
+  showError($('form-error'), '');
+  showError($('pledge-error'), '');
+  runAnalysis();
   renderPool();
 }
 
@@ -295,8 +348,10 @@ function renderPool() {
     return tr;
   }));
   const covered = rows.filter((r) => r.netSen >= r.needSen).length;
+  const committed = ledger.reduce((sum, e) => sum + e.matchSen, 0);
+  const matchNote = committed > 0 ? ` (${formatMyr(committed)} committed to donor matches.)` : '';
   $('pool-summary').textContent =
-    `${covered} of ${rows.length} pets fully covered. ${formatMyr(leftSen)} of the pool is unused.`;
+    `${covered} of ${rows.length} pets fully covered. ${formatMyr(leftSen)} of the pool is unused.${matchNote}`;
 }
 
 const costInputs = [...document.querySelectorAll('[data-cost]')];
@@ -367,6 +422,23 @@ form.addEventListener('input', (e) => {
 form.elements.Type.addEventListener('change', () => labels && fillBreeds());
 photoInput.addEventListener('change', handlePhoto);
 analyzeBtn.addEventListener('click', runAnalysis);
+resetCampaignBtn.addEventListener('click', resetCampaign);
+copySummaryBtn.addEventListener('click', async () => {
+  if (!plan || !currentDisplay) return;
+  const lines = [
+    `PetFinder.my AI Fur-Raiser Campaign: ${currentDisplay.Name || 'Unnamed Pet'}`,
+    `Long-Stay Risk (>30d): ${(plan.longStayProb * 100).toFixed(1)}% (${plan.urgencyTier})`,
+    `Care Goal: ${formatMyr(plan.goalSen)}`,
+    'Milestones:',
+    ...plan.milestones.map((m) => `- ${m.title}: ${formatMyr(m.fundedSen)} / ${formatMyr(m.goalSen)}`)
+  ];
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    $('copy-status').textContent = 'Copied summary.';
+  } catch {
+    $('copy-status').textContent = 'Clipboard unavailable in this browser.';
+  }
+});
 for (const btn of presetButtons) btn.addEventListener('click', () => applyPreset(btn.id));
 
 loadModels().then((ok) => {

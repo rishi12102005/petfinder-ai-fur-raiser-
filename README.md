@@ -1,6 +1,6 @@
 # PetFinder.my — AI Fur-Raiser
 
-Open-source (MIT) digital fundraising system for the **[PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good)** Kaggle Research Hackathon.
+Open-source digital fundraising system for the **[PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good)** Kaggle Research Hackathon. Code is licensed under the **MIT License** (`LICENSE`), and written documentation is licensed under **CC BY 4.0**.
 
 ## Structure
 - `notebooks/petfinder_fundraising_model.ipynb` — End-to-end DS/ML notebook (EDA, grouped cross-validation, baselines, LightGBM risk model, MobileNetV3-Small photo model, error analysis, and export).
