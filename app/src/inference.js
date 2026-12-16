@@ -68,10 +68,13 @@ const WORD_RE = /[^ \t\n\r\f\v]+/g;
  * Compute L2-normalized TF-IDF vector matching scikit-learn's TfidfVectorizer
  * when it is built with the notebook's ASCII TOKEN_PATTERN.
  */
-export function computeTfidf(text, vocab, idf) {
+export function computeTfidf(text, vocab, idf, { ngrams = 1, sublinear = false } = {}) {
   const vec = new Float64Array(idf.length);
   if (!text || !vocab) return vec;
-  const tokens = String(text).toLowerCase().match(/\b[a-z0-9_]{2,}\b/g) || [];
+  const unigrams = String(text).toLowerCase().match(/[a-z0-9_]{2,}/g) || [];
+  const tokens = ngrams === 2
+    ? [...unigrams, ...unigrams.slice(0, -1).map((t, i) => `${t} ${unigrams[i + 1]}`)]
+    : unigrams;
   const counts = new Map();
   for (const tok of tokens) {
     if (Object.prototype.hasOwnProperty.call(vocab, tok)) {
@@ -80,7 +83,8 @@ export function computeTfidf(text, vocab, idf) {
     }
   }
   let normSq = 0;
-  for (const [idx, tf] of counts.entries()) {
+  for (const [idx, count] of counts.entries()) {
+    const tf = sublinear ? 1 + Math.log(count) : count;
     const val = tf * idf[idx];
     vec[idx] = val;
     normSq += val * val;
@@ -92,6 +96,30 @@ export function computeTfidf(text, vocab, idf) {
     }
   }
   return vec;
+}
+
+/** Compute the linear text risk logit matching sklearn LogisticRegression on Description. */
+export function predictTextLogit(text, textHead) {
+  if (!textHead || !textHead.vocab) return 0;
+  const vec = computeTfidf(normalizeText(text), textHead.vocab, textHead.idf, { ngrams: 2, sublinear: true });
+  let z = textHead.intercept;
+  for (let i = 0; i < vec.length; i++) {
+    z += vec[i] * textHead.coef[i];
+  }
+  return z;
+}
+
+/** Predict long-stay risk probability from a raw profile using LightGBM + optional text head. */
+export function predictAdoptionRisk(model, profile) {
+  const features = buildAdoptionFeatureVector(profile, model);
+  let raw = 0;
+  for (const tree of model.trees) {
+    raw += evaluateTree(tree, features);
+  }
+  if (model.text_head) {
+    raw += model.text_head.alpha * predictTextLogit(profile.Description, model.text_head);
+  }
+  return model.objective === 'binary' ? 1 / (1 + Math.exp(-raw)) : raw;
 }
 
 /** Build the exact feature vector expected by adoption_risk_model.json. */

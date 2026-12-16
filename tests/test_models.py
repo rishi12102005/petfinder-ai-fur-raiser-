@@ -134,6 +134,6 @@ def test_exported_models_match_notebook_on_real_rows(tmp_path):
     ref = json.loads(PARITY_FILE.read_text(encoding="utf-8"))
     model = json.loads((ROOT / "app" / "models" / "adoption_risk_model.json").read_text(encoding="utf-8"))
     js = run_js("""console.log(JSON.stringify(
-      d.profiles.map(p => m.predictLightGBM(d.model, m.buildAdoptionFeatureVector(p, d.model)))));""",
+      d.profiles.map(p => m.predictAdoptionRisk(d.model, p))));""",
                 {"model": model, "profiles": ref["profiles"]}, tmp_path)
     np.testing.assert_allclose(js, ref["adoption_pred"], atol=1e-6)

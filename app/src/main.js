@@ -1,4 +1,4 @@
-import { buildAdoptionFeatureVector, predictLightGBM } from './inference.js';
+import { buildAdoptionFeatureVector, predictAdoptionRisk, predictLightGBM } from './inference.js';
 import { readPhoto, scorePhoto } from './photo.js';
 import {
   CARE_COSTS_MYR,
@@ -155,7 +155,7 @@ function runAnalysis() {
   if (!validation.ok) return;
 
   const { profile, display } = validation;
-  const longStayProb = predictLightGBM(adoptionModel, buildAdoptionFeatureVector(profile, adoptionModel));
+  const longStayProb = predictAdoptionRisk(adoptionModel, profile);
   plan = computeCarePlan(profile, longStayProb, costs);
   currentDisplay = display;
   currentDrivers = summarizeDrivers(profile);
@@ -335,7 +335,7 @@ function renderPool() {
   const size = parseAmount($('pool-size').value, MAX_POOL_MYR);
   showError($('pool-error'), size === null ? `Pool size must be between 0 and ${MAX_POOL_MYR}.` : '');
   const pets = DEMO_PETS.map((pet) => {
-    const longStayProb = predictLightGBM(adoptionModel, buildAdoptionFeatureVector(pet, adoptionModel));
+    const longStayProb = predictAdoptionRisk(adoptionModel, pet);
     return { name: pet.Name, longStayProb, needSen: computeCarePlan(pet, longStayProb, costs).goalSen };
   });
   const { rows, leftSen } = allocateSponsorPool(pets, poolLeftSen());

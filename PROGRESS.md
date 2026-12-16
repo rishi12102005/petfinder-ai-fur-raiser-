@@ -22,9 +22,9 @@ Entry for [PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfi
 
 | Measure | Result | Compared with |
 |---|---|---|
-| Long-stay risk, ROC-AUC | 0.695 (ECE 0.005) | 0.678 for logistic regression |
-| Photo popularity, RMSE (lower is better) | 19.45 | 20.59 for guessing the average |
-| Funded pets that really stayed long (pool covers 10%) | 81.7% | 49.7% at random |
+| Long-stay risk, ROC-AUC | 0.697 (ECE 0.006) | 0.678 for logistic regression |
+| Photo popularity, RMSE (lower is better) | 19.33 (Spearman 0.337) | 20.59 for guessing the average |
+| Funded pets that really stayed long (pool covers 10%) | 81.5% | 49.7% at random |
 | Browser against Python, 30 real photos | 0.03 points out of 100 at most | |
 
 The photo score is a weak signal. All payments and sponsor money are simulated.

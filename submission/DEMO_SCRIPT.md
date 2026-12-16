@@ -8,7 +8,7 @@
 
 ## 0:30 – 1:25 | Rescuer View (Fresh Inputs & Live Photo Check)
 - Click **Load Sample: Senior Injured Dog** (or enter a fresh pet profile) and click **Run Client-Side ML & Generate Campaign**.
-- Point out **Long-Stay Risk (>30d)** (LightGBM, ROC-AUC `0.695`, ECE `0.005`), **Key Care & Risk Drivers**, and **Care Goal (RM)**.
+- Point out **Long-Stay Risk (>30d)** (LightGBM + Text Blend, ROC-AUC `0.697`, ECE `0.006`), **Key Care & Risk Drivers**, and **Care Goal (RM)**.
 - Edit one clinic cost (e.g., Vaccination RM) to show live milestone recalculation.
 - Upload a pet photo -> show **Predicted Photo Popularity** (MobileNetV3-Small ONNX) and the precision-gated **Photo Appeal Tips**.
 

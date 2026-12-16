@@ -23,17 +23,18 @@ It is a static web page with rescuer, donor and sponsor views. Both models run c
 | Constant guess | 0.476 | 0.484 | 0.250 |
 | Logistic regression | 0.678 | 0.674 | 0.226 |
 | LightGBM with description TF-IDF | 0.692 | 0.687 | 0.222 |
-| **LightGBM (shipped)** | **0.695** | **0.690** | **0.221** |
+| LightGBM (tabular only) | 0.695 | 0.690 | 0.221 |
+| **LightGBM + Text Blend (shipped)** | **0.697** | **0.690** | **0.220** |
 
 (The constant guess scores below 0.5 only because its value differs slightly between folds. Within each fold it is 0.500.)
 
-Description TF-IDF did not improve the result, so the shipped model is the simpler one. The fold-to-fold standard deviation is 0.014.
+Adding TF-IDF directly to trees diluted splits, whereas blending a regularized L2 text n-gram model in logit space improved ROC-AUC to 0.697 (fold SD 0.013).
 
-**Calibration** matters here, because the probability sizes the food milestone. Expected calibration error is 0.005.
+**Calibration** matters here, because the probability sizes the food milestone. Expected calibration error is 0.006.
 
-**Error analysis (ROC-AUC):** dogs 0.697, cats 0.683, litters 0.681, injured or unhealthy pets 0.720. Profiles with no description score 0.571, but there are only 13 of them, too few to judge.
+**Error analysis (ROC-AUC):** dogs 0.699, cats 0.685, litters 0.682, injured or unhealthy pets 0.723. Profiles with no description score 0.571, but there are only 13 of them, too few to judge.
 
-An AUC of 0.69 is a moderate signal. It is useful for ordering many pets, not for judging one.
+An AUC of 0.70 is a moderate signal. It is useful for ordering many pets, not for judging one.
 
 ## Does it put sponsor money where it is needed?
 
@@ -41,23 +42,23 @@ A sponsor pool can cover only some pets. We replayed that choice on out-of-fold 
 
 | Pool covers | Random | Oldest first | Model risk |
 |---|---|---|---|
-| 5% of pets | 49.7% | 53.8% | **83.6%** |
-| 10% | 49.7% | 57.2% | **81.7%** |
-| 20% | 49.7% | 60.3% | **75.8%** |
-| 30% | 49.7% | 61.0% | **70.9%** |
+| 5% of pets | 49.7% | 53.8% | **84.1%** |
+| 10% | 49.7% | 57.2% | **81.5%** |
+| 20% | 49.7% | 60.3% | **75.9%** |
+| 30% | 49.7% | 61.0% | **71.4%** |
 
 This shows that the model targets long stays better than simple rules. It does not show that funding shortens a stay. The sponsor view applies the same ranking: it scores a list of invented pets and shares one pool among them, highest risk first.
 
 ## Model 2: photo check
 
-**Data:** 9,912 photos from `petfinder-pawpularity-score`. **Model:** MobileNetV3-Small, pretrained on ImageNet and fine-tuned to predict Pawpularity and the 12 photo labels. Near-identical photos (26 pairs) were kept in the same fold.
+**Data:** 9,912 photos from `petfinder-pawpularity-score`. **Model:** MobileNetV3-Small, distilled inside each fold from a ConvNeXt-Tiny teacher to predict Pawpularity and the 12 photo labels while keeping the browser download at 3.7 MB. Near-identical photos (26 pairs) were kept in the same fold.
 
 | Model | RMSE | Spearman |
 |---|---|---|
 | Constant guess | 20.59 | |
 | Ridge on 12 pixel features | 20.56 | 0.039 |
 | LightGBM on 12 pixel features | 20.59 | 0.047 |
-| **MobileNetV3-Small (shipped)** | **19.45** | **0.330** |
+| **MobileNetV3-Small (shipped)** | **19.33** | **0.337** |
 
 Pixel statistics did no better than guessing the average, so we dropped them. The network has a lower error than both on every fold.
 
@@ -67,13 +68,13 @@ The score is still weak. Pawpularity measures page views, not donations, so the 
 
 | Tip | Precision | Recall |
 |---|---|---|
-| Text or labels over the photo | 0.83 | 0.73 |
-| Collage | 0.81 | 0.77 |
-| Something blocking the pet | 0.75 | 0.77 |
-| Pet small in the frame | 0.70 | 0.65 |
-| Eyes not visible | 0.54 | 0.67 |
+| Text or labels over the photo | 0.85 | 0.73 |
+| Collage | 0.82 | 0.78 |
+| Something blocking the pet | 0.74 | 0.80 |
+| Pet small in the frame | 0.68 | 0.70 |
+| Eyes not visible | 0.57 | 0.65 |
 
-Blur (0.42) and face (0.37) warnings were wrong too often and are switched off. Cut-offs were evaluated with nested out-of-fold validation (chosen on four folds, scored on the fifth) for unbiased precision and recall.
+Blur (0.48) and face (0.41) warnings were wrong too often and are switched off. Cut-offs were evaluated with nested out-of-fold validation (chosen on four folds, scored on the fifth) for unbiased precision and recall.
 
 ## Funding flow
 
