@@ -4,7 +4,9 @@ import {
   computeTfidf,
   interpretPhoto,
   photoInput,
-  predictLightGBM
+  predictAdoptionRisk,
+  predictLightGBM,
+  predictTextLogit
 } from '../app/src/inference.js';
 import { allocateSponsorPool, applySimulatedPledge, computeCarePlan } from '../app/src/fundraising.js';
 import {
@@ -127,5 +129,13 @@ const mockModel = {
 };
 assert.ok(predictLightGBM(mockModel, [10]) > 0.7);
 assert.equal(buildAdoptionFeatureVector({ Type: 1, Age: 12, Description: 'dog' }, { tfidf_vocab: {}, tfidf_idf: [] }).length, 36);
+const mockTextHead = {
+  alpha: 0.2,
+  intercept: -0.5,
+  word: { vocab: { dog: 0 }, idf: [1.0], coef: [2.0] },
+  char: { vocab: { ' do': 0 }, idf: [1.0], coef: [1.5] }
+};
+assert.ok(Math.abs(predictTextLogit('dog', mockTextHead) - 3.0) < 1e-9);
+assert.ok(predictAdoptionRisk({ ...mockModel, text_head: mockTextHead }, { Type: 10, Age: 10, Description: 'dog' }) > 0.7);
 
 console.log('ALL JS TESTS PASSED');

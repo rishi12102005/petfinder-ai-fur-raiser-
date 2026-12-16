@@ -8,8 +8,8 @@ The models are trained on the competition data and the app uses them. The app ha
 
 | Model | Result | Baseline |
 |---|---|---|
-| Long-stay risk (LightGBM + Text Blend) | ROC-AUC 0.697 (ECE 0.006) | 0.678 logistic regression |
-| Photo popularity (MobileNetV3-Small, distilled) | RMSE 19.33 (Spearman 0.337) | 20.59 constant guess |
+| Long-stay risk (LightGBM + Word/Char Text Blend) | ROC-AUC 0.698 (ECE 0.008) | 0.678 logistic regression |
+| Photo popularity (MobileNetV3-Small, semi-sup distilled) | RMSE 18.94 (Spearman 0.377) | 20.59 constant guess |
 
 ## Commands
 

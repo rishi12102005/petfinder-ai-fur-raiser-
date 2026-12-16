@@ -64,17 +64,41 @@ export function normalizeText(text) {
 // ASCII whitespace only, so Python and JavaScript agree on every input.
 const WORD_RE = /[^ \t\n\r\f\v]+/g;
 
+function charWbNgrams(text, minN = 3, maxN = 5) {
+  const collapsed = String(text).toLowerCase().replace(/\s\s+/g, ' ').trim();
+  if (!collapsed) return [];
+  const ngrams = [];
+  for (const word of collapsed.split(/\s+/)) {
+    const chars = [' ', ...Array.from(word), ' '];
+    for (let n = minN; n <= maxN; n++) {
+      let offset = 0;
+      ngrams.push(chars.slice(offset, offset + n).join(''));
+      while (offset + n < chars.length) {
+        offset++;
+        ngrams.push(chars.slice(offset, offset + n).join(''));
+      }
+      if (offset === 0) break;
+    }
+  }
+  return ngrams;
+}
+
 /**
  * Compute L2-normalized TF-IDF vector matching scikit-learn's TfidfVectorizer
- * when it is built with the notebook's ASCII TOKEN_PATTERN.
+ * when it is built with the notebook's ASCII TOKEN_PATTERN or char_wb analyzer.
  */
-export function computeTfidf(text, vocab, idf, { ngrams = 1, sublinear = false } = {}) {
+export function computeTfidf(text, vocab, idf, { ngrams = 1, sublinear = false, analyzer = 'word' } = {}) {
   const vec = new Float64Array(idf.length);
   if (!text || !vocab) return vec;
-  const unigrams = String(text).toLowerCase().match(/[a-z0-9_]{2,}/g) || [];
-  const tokens = ngrams === 2
-    ? [...unigrams, ...unigrams.slice(0, -1).map((t, i) => `${t} ${unigrams[i + 1]}`)]
-    : unigrams;
+  let tokens;
+  if (analyzer === 'char_wb') {
+    tokens = charWbNgrams(text, 3, 5);
+  } else {
+    const unigrams = String(text).toLowerCase().match(/[a-z0-9_]{2,}/g) || [];
+    tokens = ngrams === 2
+      ? [...unigrams, ...unigrams.slice(0, -1).map((t, i) => `${t} ${unigrams[i + 1]}`)]
+      : unigrams;
+  }
   const counts = new Map();
   for (const tok of tokens) {
     if (Object.prototype.hasOwnProperty.call(vocab, tok)) {
@@ -98,15 +122,25 @@ export function computeTfidf(text, vocab, idf, { ngrams = 1, sublinear = false }
   return vec;
 }
 
+function dotTfidf(text, part, opts) {
+  if (!part || !part.vocab) return 0;
+  const vec = computeTfidf(text, part.vocab, part.idf, opts);
+  let s = 0;
+  for (let i = 0; i < vec.length; i++) s += vec[i] * part.coef[i];
+  return s;
+}
+
 /** Compute the linear text risk logit matching sklearn LogisticRegression on Description. */
 export function predictTextLogit(text, textHead) {
-  if (!textHead || !textHead.vocab) return 0;
-  const vec = computeTfidf(normalizeText(text), textHead.vocab, textHead.idf, { ngrams: 2, sublinear: true });
-  let z = textHead.intercept;
-  for (let i = 0; i < vec.length; i++) {
-    z += vec[i] * textHead.coef[i];
+  if (!textHead) return 0;
+  const norm = normalizeText(text);
+  if (textHead.word || textHead.char) {
+    return textHead.intercept
+      + dotTfidf(norm, textHead.word, { ngrams: 2, sublinear: true, analyzer: 'word' })
+      + dotTfidf(norm, textHead.char, { sublinear: true, analyzer: 'char_wb' });
   }
-  return z;
+  if (!textHead.vocab) return 0;
+  return textHead.intercept + dotTfidf(norm, textHead, { ngrams: 2, sublinear: true, analyzer: 'word' });
 }
 
 /** Predict long-stay risk probability from a raw profile using LightGBM + optional text head. */
