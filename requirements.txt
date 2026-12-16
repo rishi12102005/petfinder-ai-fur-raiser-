@@ -1,0 +1,20 @@
+# Versions the notebook and tests last ran with (Python 3.14.5, Windows 11, CUDA 12.8 GPU).
+# The extra index supplies the CUDA builds of torch and torchvision.
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+torch==2.11.0
+torchvision==0.26.0
+lightgbm==4.7.0
+scikit-learn==1.9.1
+numpy==2.5.4
+pandas==3.0.6
+pillow==13.0.0
+scipy==1.18.1
+onnx==1.23.2
+onnxruntime==1.27.0
+
+# Running the notebook and the tests
+ipykernel==7.1.0
+nbconvert==7.18.0
+nbformat==5.10.4
+pytest==9.1.1

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PetFinder.my — AI Fur-Raiser (Digital Fundraising System)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>PetFinder.my — AI Fur-Raiser</h1>
+        <p class="subtitle">Zero-Server-Cost Care-Need &amp; Photo-Optimized Micro-Sponsorship System</p>
+      </div>
+      <div class="badges">
+        <span id="model-status-badge" class="badge badge-warn">Loading Models…</span>
+        <span class="badge badge-cost">Server Inference: RM 0 per 1,000 users</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="container view-nav" aria-label="Views">
+    <button type="button" class="btn-secondary" data-view="rescuer" aria-pressed="true">Rescuer: profile and photo</button>
+    <button type="button" class="btn-secondary" data-view="donor" aria-pressed="false">Donor: campaign and pledge</button>
+    <button type="button" class="btn-secondary" data-view="sponsor" aria-pressed="false">Sponsor: shared pool</button>
+  </nav>
+
+  <main class="container">
+    <div id="view-rescuer" class="grid-layout">
+    <section class="card">
+      <h2>1. Pet Profile &amp; Photo Input (Fresh Inputs)</h2>
+      <div class="preset-row">
+        <button type="button" id="preset-senior-dog" class="btn-secondary">Load Sample: Senior Injured Dog</button>
+        <button type="button" id="preset-kitten-litter" class="btn-secondary">Load Sample: Kitten Litter (Qty 3)</button>
+      </div>
+
+      <form id="pet-form" class="form-grid">
+        <label>Pet Name <input type="text" name="Name" value="Bella" maxlength="80" /></label>
+        <label>Type
+          <select name="Type">
+            <option value="1">Dog (1)</option>
+            <option value="2">Cat (2)</option>
+          </select>
+        </label>
+        <label>Primary Breed <select name="Breed1"></select></label>
+        <label>Secondary Breed <select name="Breed2"></select></label>
+        <label>Gender
+          <select name="Gender">
+            <option value="1">Male</option>
+            <option value="2" selected>Female</option>
+            <option value="3">Mixed group</option>
+          </select>
+        </label>
+        <label>State <select name="State"></select></label>
+        <label>Main Color <select name="Color1"></select></label>
+        <label>Second Color <select name="Color2"></select></label>
+        <label>Third Color <select name="Color3"></select></label>
+        <label>Age (Months) <input type="number" name="Age" value="36" min="0" max="360" /></label>
+        <label>Quantity <input type="number" name="Quantity" value="1" min="1" max="25" /></label>
+        <label>Maturity Size
+          <select name="MaturitySize">
+            <option value="1">Small (1)</option>
+            <option value="2" selected>Medium (2)</option>
+            <option value="3">Large (3)</option>
+            <option value="4">Extra Large (4)</option>
+          </select>
+        </label>
+        <label>Fur Length
+          <select name="FurLength">
+            <option value="1" selected>Short (1)</option>
+            <option value="2">Medium (2)</option>
+            <option value="3">Long (3)</option>
+          </select>
+        </label>
+        <label>Vaccinated
+          <select name="Vaccinated">
+            <option value="1">Yes (1)</option>
+            <option value="2" selected>No (2)</option>
+            <option value="3">Not Sure (3)</option>
+          </select>
+        </label>
+        <label>Dewormed
+          <select name="Dewormed">
+            <option value="1">Yes (1)</option>
+            <option value="2" selected>No (2)</option>
+            <option value="3">Not Sure (3)</option>
+          </select>
+        </label>
+        <label>Sterilized
+          <select name="Sterilized">
+            <option value="1">Yes (1)</option>
+            <option value="2" selected>No (2)</option>
+            <option value="3">Not Sure (3)</option>
+          </select>
+        </label>
+        <label>Health
+          <select name="Health">
+            <option value="1">Healthy (1)</option>
+            <option value="2" selected>Minor Injury (2)</option>
+            <option value="3">Serious Injury (3)</option>
+          </select>
+        </label>
+        <label>Adoption Fee (MYR) <input type="number" name="Fee" value="0" min="0" max="5000" /></label>
+        <label>Photos Uploaded <input type="number" name="PhotoAmt" value="2" min="0" max="30" /></label>
+        <label>Videos Uploaded <input type="number" name="VideoAmt" value="0" min="0" max="10" /></label>
+        <label class="full-span">Profile Description
+          <textarea name="Description" rows="3" maxlength="10000">Friendly rescued dog recovering from a paw injury, needs vaccination and spay sponsorship while waiting for a forever home.</textarea>
+        </label>
+        <label class="full-span">Upload Pet Photo (JPEG / PNG / WebP, max 10 MB)
+          <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" />
+        </label>
+      </form>
+
+      <div id="photo-preview-wrap" class="preview-wrap hidden">
+        <img id="photo-preview" alt="Uploaded pet preview" />
+      </div>
+      <div id="form-error" class="alert-error hidden" role="alert"></div>
+
+      <button type="button" id="analyze-btn" class="btn-primary" disabled>Run Client-Side ML &amp; Generate Campaign</button>
+    </section>
+
+    <section class="card">
+      <h2>2. Care-Need &amp; Photo Results</h2>
+      <div class="metrics-row">
+        <div class="metric-box">
+          <span class="metric-label">Long-Stay Risk (&gt;30d)</span>
+          <strong id="metric-risk">—</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Predicted Photo Popularity</span>
+          <strong id="metric-paw">—</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Care Goal</span>
+          <strong id="metric-goal">—</strong>
+        </div>
+      </div>
+
+      <h3>Photo Appeal Tips</h3>
+      <p class="muted">The score estimates page views from the photo alone. It is a weak signal and does not predict donations.</p>
+      <ul id="photo-tips-list" class="tips-list">
+        <li>Upload a photo to check blur, framing and visibility of the face.</li>
+      </ul>
+
+      <h3>Care Costs Used for Goals</h3>
+      <p class="muted" id="cost-note">Edit these to match your clinic. They lock after the first pledge.</p>
+      <div class="form-grid">
+          <label>Food, per pet per month (RM) <input type="number" id="cost-foodPerPetMonth" data-cost="foodPerPetMonth" min="0" max="5000" step="1" /></label>
+          <label>Vaccination, per pet (RM) <input type="number" id="cost-vaccinationPerPet" data-cost="vaccinationPerPet" min="0" max="5000" step="1" /></label>
+          <label>Deworming, per pet (RM) <input type="number" id="cost-dewormingPerPet" data-cost="dewormingPerPet" min="0" max="5000" step="1" /></label>
+          <label>Spay / neuter, per pet (RM) <input type="number" id="cost-sterilizationPerPet" data-cost="sterilizationPerPet" min="0" max="5000" step="1" /></label>
+          <label>Minor injury (RM) <input type="number" id="cost-minorInjury" data-cost="minorInjury" min="0" max="5000" step="1" /></label>
+          <label>Serious condition (RM) <input type="number" id="cost-seriousInjury" data-cost="seriousInjury" min="0" max="5000" step="1" /></label>
+      </div>
+      <div id="cost-error" class="alert-error hidden" role="alert"></div>
+    </section>
+    </div>
+
+    <section id="view-donor" class="card hidden">
+      <h2>Care Milestones <span class="badge badge-sim">Simulated Sandbox Payments</span></h2>
+      <p class="muted">Care costs are planning estimates in Malaysian ringgit, not clinic quotes. The rescuer can edit them.</p>
+      <div id="milestones-list" class="milestones-list"></div>
+
+      <div class="pledge-controls">
+        <label>Supporter Name <input type="text" id="donor-name" value="Alex Tan" maxlength="60" /></label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="sponsor-match" checked />
+          Include Simulated Corporate Sponsor Match (up to +50%)
+        </label>
+      </div>
+      <div id="pledge-error" class="alert-error hidden" role="alert"></div>
+
+      <h3>Simulated Payout Routing Ledger (97% Recipient / 3% Sandbox Gateway / 0% Platform)</h3>
+      <div id="ledger-list" class="ledger-list">
+        <p class="muted">No simulated pledges recorded yet.</p>
+      </div>
+    </section>
+
+    <section id="view-sponsor" class="card hidden">
+      <h2>Sponsor Pool <span class="badge badge-sim">Simulated</span></h2>
+      <p class="muted">One pool is shared by risk: the pet most likely to wait longest is covered first. The pets below are invented examples. Sponsor matches on pledges come out of the same pool.</p>
+      <div class="form-grid">
+        <label>Pool size (RM) <input type="number" id="pool-size" value="1500" min="0" max="100000" step="10" /></label>
+      </div>
+      <div id="pool-error" class="alert-error hidden" role="alert"></div>
+      <p id="pool-summary" role="status"></p>
+      <div class="table-wrap">
+        <table class="pool-table">
+          <thead><tr><th>Priority</th><th>Pet</th><th>Long-stay risk</th><th>Still needed</th><th>From pool (after fee)</th></tr></thead>
+          <tbody id="pool-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container footer-note">
+    <p>
+      <strong>PetFinder.my - AI Fur Good</strong> · Open Source (MIT License) · All payment hooks are simulated for hackathon demonstration; zero live PetFinder.my requests are made.
+    </p>
+  </footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

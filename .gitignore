@@ -1,0 +1,19 @@
+# Competition datasets (must not be redistributed; download directly from Kaggle)
+data/
+*.zip
+
+# Python / Jupyter artifacts
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environment & secrets
+.env
+*.key
+kaggle.json
+
+# OS files
+.DS_Store
+Thumbs.db

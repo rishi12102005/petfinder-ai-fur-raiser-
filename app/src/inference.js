@@ -1,0 +1,207 @@
+/**
+ * Client-side ML inference engine for PetFinder.my AI Fur-Raiser.
+ * Runs LightGBM JSON trees, sklearn-compatible TF-IDF, and photo preprocessing
+ * directly in the browser ($0.00 server inference cost).
+ */
+
+export const TABULAR_COLS = [
+  'Type', 'Age', 'Breed1', 'Breed2', 'Gender', 'Color1', 'Color2', 'Color3',
+  'MaturitySize', 'FurLength', 'Vaccinated', 'Dewormed', 'Sterilized',
+  'Health', 'Quantity', 'Fee', 'State', 'VideoAmt', 'PhotoAmt'
+];
+
+export const OTHER_BREED = 999;
+
+const categorySets = new WeakMap();
+
+/** LightGBM dumps categorical thresholds as "3||17||42": those categories go left. */
+function categoriesOf(node) {
+  let set = categorySets.get(node);
+  if (!set) {
+    set = new Set(String(node.threshold).split('||').map(Number));
+    categorySets.set(node, set);
+  }
+  return set;
+}
+
+/** Evaluate a single LightGBM JSON tree node against a feature vector. */
+export function evaluateTree(node, features) {
+  let cur = node;
+  while (cur.leaf_value === undefined) {
+    let val = Number(features[cur.split_feature] ?? NaN);
+    let goLeft;
+    if (cur.decision_type === '==') {
+      goLeft = !Number.isNaN(val) && categoriesOf(cur).has(Math.trunc(val));
+    } else if (Number.isNaN(val) && cur.missing_type === 'NaN') {
+      goLeft = Boolean(cur.default_left);
+    } else {
+      // LightGBM treats NaN as 0 when the split saw no missing values in training.
+      if (Number.isNaN(val)) val = 0;
+      goLeft = val <= cur.threshold;
+    }
+    cur = goLeft ? cur.left_child : cur.right_child;
+  }
+  return cur.leaf_value;
+}
+
+/** Predict using an exported LightGBM JSON artifact. */
+export function predictLightGBM(model, featureVec) {
+  let raw = 0;
+  for (const tree of model.trees) {
+    raw += evaluateTree(tree, featureVec);
+  }
+  if (model.objective === 'binary') {
+    return 1 / (1 + Math.exp(-raw));
+  }
+  return raw;
+}
+
+/** Same newline rule as normalize_text() in the notebook. */
+export function normalizeText(text) {
+  return String(text ?? '').replace(/\r\n/g, '\n');
+}
+
+// ASCII whitespace only, so Python and JavaScript agree on every input.
+const WORD_RE = /[^ \t\n\r\f\v]+/g;
+
+/**
+ * Compute L2-normalized TF-IDF vector matching scikit-learn's TfidfVectorizer
+ * when it is built with the notebook's ASCII TOKEN_PATTERN.
+ */
+export function computeTfidf(text, vocab, idf) {
+  const vec = new Float64Array(idf.length);
+  if (!text || !vocab) return vec;
+  const tokens = String(text).toLowerCase().match(/\b[a-z0-9_]{2,}\b/g) || [];
+  const counts = new Map();
+  for (const tok of tokens) {
+    if (Object.prototype.hasOwnProperty.call(vocab, tok)) {
+      const idx = vocab[tok];
+      counts.set(idx, (counts.get(idx) || 0) + 1);
+    }
+  }
+  let normSq = 0;
+  for (const [idx, tf] of counts.entries()) {
+    const val = tf * idf[idx];
+    vec[idx] = val;
+    normSq += val * val;
+  }
+  if (normSq > 0) {
+    const norm = Math.sqrt(normSq);
+    for (let i = 0; i < vec.length; i++) {
+      vec[i] /= norm;
+    }
+  }
+  return vec;
+}
+
+/** Build the exact feature vector expected by adoption_risk_model.json. */
+export function buildAdoptionFeatureVector(profile, model) {
+  const vec = [];
+  const kept = model.breeds ? new Set([0, ...model.breeds]) : null;
+  for (const col of TABULAR_COLS) {
+    let value = Number(profile[col] ?? 0);
+    // Rare breeds were pooled into one category during training.
+    if (kept && (col === 'Breed1' || col === 'Breed2') && !kept.has(value)) value = OTHER_BREED;
+    vec.push(value);
+  }
+  const desc = normalizeText(profile.Description);
+  vec.push(Array.from(desc).length); // code points, like Python len()
+  vec.push((desc.match(WORD_RE) || []).length);
+  vec.push((String(profile.Name ?? '').match(WORD_RE) || []).length > 0 ? 1 : 0);
+  vec.push(Number(profile.Breed2 ?? 0) > 0 ? 1 : 0);
+  vec.push(Number(profile.Fee ?? 0) === 0 ? 1 : 0);
+
+  if (model.tfidf_vocab && model.tfidf_idf) {
+    const tfidfVec = computeTfidf(desc, model.tfidf_vocab, model.tfidf_idf);
+    for (let i = 0; i < tfidfVec.length; i++) {
+      vec.push(tfidfVec[i]);
+    }
+  }
+  return vec;
+}
+
+/** Overlap of each output cell with the input pixels it covers. */
+function areaWeights(inSize, outSize) {
+  const cells = [];
+  const scale = inSize / outSize;
+  for (let i = 0; i < outSize; i++) {
+    const lo = i * scale;
+    const hi = (i + 1) * scale;
+    const start = Math.floor(lo);
+    const end = Math.min(inSize, Math.ceil(hi));
+    const weights = [];
+    for (let j = start; j < end; j++) {
+      weights.push(Math.max(0, Math.min(hi, j + 1) - Math.max(lo, j)) / scale);
+    }
+    cells.push({ start, weights });
+  }
+  return cells;
+}
+
+/**
+ * Area-average an opaque RGBA buffer to size x size. Matches area_resize() in the
+ * notebook. Canvas drawImage() scaling is not used because it differs by browser.
+ */
+export function areaResizeRgba(rgba, width, height, size = 128) {
+  const cols = areaWeights(width, size);
+  const rows = areaWeights(height, size);
+  const out = new Float64Array(size * size * 4);
+  const line = new Float64Array(size * 3);
+  for (let oy = 0; oy < size; oy++) {
+    const { start: y0, weights: wy } = rows[oy];
+    for (let k = 0; k < wy.length; k++) {
+      line.fill(0);
+      const rowBase = (y0 + k) * width;
+      for (let ox = 0; ox < size; ox++) {
+        const { start: x0, weights: wx } = cols[ox];
+        for (let m = 0; m < wx.length; m++) {
+          const src = (rowBase + x0 + m) * 4;
+          line[ox * 3] += rgba[src] * wx[m];
+          line[ox * 3 + 1] += rgba[src + 1] * wx[m];
+          line[ox * 3 + 2] += rgba[src + 2] * wx[m];
+        }
+      }
+      for (let ox = 0; ox < size; ox++) {
+        const dst = (oy * size + ox) * 4;
+        out[dst] += line[ox * 3] * wy[k];
+        out[dst + 1] += line[ox * 3 + 1] * wy[k];
+        out[dst + 2] += line[ox * 3 + 2] * wy[k];
+      }
+    }
+    for (let ox = 0; ox < size; ox++) out[(oy * size + ox) * 4 + 3] = 255;
+  }
+  return out;
+}
+
+// numpy.rint rounds halves to the nearest even number; Math.round does not.
+function roundHalfEven(x) {
+  const r = Math.round(x);
+  return r - x === 0.5 && r % 2 !== 0 ? r - 1 : r;
+}
+
+/**
+ * Neural network input: the whole photo area-averaged to size x size RGB, values 0-255.
+ * Matches photo_input() in the notebook.
+ */
+export function photoInput(rgba, width, height, size = 224) {
+  const small = areaResizeRgba(rgba, width, height, size);
+  const out = new Float32Array(size * size * 3);
+  for (let i = 0; i < size * size; i++) {
+    for (let c = 0; c < 3; c++) out[i * 3 + c] = roundHalfEven(small[i * 4 + c]);
+  }
+  return out;
+}
+
+const sigmoid = (x) => 1 / (1 + Math.exp(-x));
+
+/** Turn the network's raw outputs into a popularity score (1-100) and photo tips. */
+export function interpretPhoto(logits, meta) {
+  const score = Math.min(100, Math.max(1, sigmoid(logits[0]) * 100));
+  const tips = meta.tips
+    .filter((tip) => {
+      const p = sigmoid(logits[tip.index]);
+      return (tip.bad === 1 ? p : 1 - p) >= tip.threshold;
+    })
+    .map((tip) => tip.advice);
+  return { score, tips };
+}
