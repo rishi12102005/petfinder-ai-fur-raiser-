@@ -1,0 +1,4 @@
+The files pe-*.bin hold PE-Core-B16-224 by Meta (Perception Encoder), Apache License 2.0, from
+https://huggingface.co/timm/PE-Core-B-16 revision 0038414f37721c5eafc1a5e0da802d291c909de3.
+Changes: image side only, converted to ONNX, weights stored in 8 and 16 bits, split into parts.
+head.json and heads.bin were fitted by this project on PetFinder.my competition data.

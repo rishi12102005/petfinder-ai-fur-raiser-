@@ -1,217 +1,665 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PetFinder.my — AI Fur-Raiser (Digital Fundraising System)</title>
-  <link rel="stylesheet" href="./styles.css" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Only this site's own files may load. The photo runtime needs WebAssembly compilation. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta name="referrer" content="no-referrer" />
+<meta name="description" content="Hackathon demo: estimate a rescued pet's chance of a long wait, plan care milestones and simulate pledges. Runs in the browser. No real payments." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23054d3f'/%3E%3Cpath d='M32 51C10 39 23 25 32 34C41 25 54 39 32 51Z' fill='%23f5b895'/%3E%3C/svg%3E" />
+<title>AI Fur-Raiser</title>
+<link rel="preload" href="./models/adoption_risk_model.json" as="fetch" crossorigin="anonymous" />
+<link rel="preload" href="./models/labels.json" as="fetch" crossorigin="anonymous" />
+<script src="./src/theme.js"></script>
+<script type="module" src="./src/stage3d.js?v=9"></script>
+<link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div>
-        <h1>PetFinder.my — AI Fur-Raiser</h1>
-        <p class="subtitle">Zero-Server-Cost Care-Need &amp; Photo-Optimized Micro-Sponsorship System</p>
-      </div>
-      <div class="badges">
-        <span id="model-status-badge" class="badge badge-warn">Loading Models…</span>
-        <span class="badge badge-cost">Server Inference: RM 0 per 1,000 users</span>
-      </div>
-    </div>
-  </header>
+<noscript><p class="alert-error">This demo needs JavaScript. The models run in your browser, so nothing works without it.</p></noscript>
+<svg class="sprite" aria-hidden="true" width="0" height="0">
+<symbol id="i-food" viewBox="0 0 32 32"><path d="M4 15h24l-3 10a3 3 0 0 1-3 2H10a3 3 0 0 1-3-2z"/><path d="M9 15c0-5 4-7 7-7s7 2 7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+<symbol id="i-vaccine" viewBox="0 0 32 32"><path d="M16 3l11 4v8c0 7-5 11-11 14C10 26 5 22 5 15V7z"/><path d="M11 16l4 4 7-8" fill="none" class="icon-cut" stroke-width="3"/></symbol>
+<symbol id="i-pill" viewBox="0 0 32 32"><rect x="3" y="11" width="26" height="11" rx="5.5" transform="rotate(-35 16 16)"/><path d="M12.5 11.500l6.5 9" fill="none" class="icon-cut" stroke-width="2.5"/></symbol>
+<symbol id="i-spay" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M10 12l12 8M10 20l12-8" fill="none" class="icon-cut" stroke-width="3"/></symbol>
+<symbol id="i-vet" viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="20" rx="5"/><path d="M16 12v10M11 17h10" fill="none" class="icon-cut" stroke-width="3.5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 32 32"><path d="M20 3a13 13 0 1 0 9 20A11 11 0 0 1 20 3z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="7"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M6 26l3-3M23 9l3-3" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="i-paw" viewBox="0 0 32 32"><ellipse cx="7" cy="14" rx="3" ry="4"/><ellipse cx="13" cy="8" rx="3" ry="4"/><ellipse cx="20" cy="8" rx="3" ry="4"/><ellipse cx="26" cy="14" rx="3" ry="4"/><path d="M16 15c5 0 9 5 8 9-1 3-4 3-8 2-4 1-7 1-8-2-1-4 3-9 8-9z"/></symbol>
+</svg>
 
-  <nav class="container view-nav" aria-label="Views">
-    <button type="button" class="btn-secondary" data-view="rescuer" aria-pressed="true">Rescuer: profile and photo</button>
-    <button type="button" class="btn-secondary" data-view="donor" aria-pressed="false">Donor: campaign and pledge</button>
-    <button type="button" class="btn-secondary" data-view="sponsor" aria-pressed="false">Sponsor: shared pool</button>
-  </nav>
+<header class="topbar">
+<div class="container topbar-inner">
+<button type="button" class="brand" data-go="home">
+<svg aria-hidden="true" width="34" height="34"><use href="#i-paw"/></svg>
+<span>AI Fur-Raiser</span>
+</button>
+<nav class="view-nav" id="view-nav" aria-label="Views">
+<button type="button" data-view="home" aria-pressed="true"><span class="long">Start</span><span class="short">Start</span></button>
+<button type="button" data-view="donor" aria-pressed="false"><span class="long">Help a pet</span><span class="short">Help</span></button>
+<button type="button" data-view="rescuer" aria-pressed="false"><span class="long">For rescuers</span><span class="short">Rescue</span></button>
+<button type="button" data-view="sponsor" aria-pressed="false"><span class="long">For sponsors</span><span class="short">Sponsor</span></button>
+<button type="button" data-view="cost" aria-pressed="false"><span class="long">Running costs</span><span class="short">Costs</span></button>
+</nav>
+<div class="badges">
+<span class="badge badge-sim hidden"><span class="long">Simulation · No real payments</span><span class="short">No real money</span></span>
+<button type="button" id="theme-toggle" class="btn-secondary" aria-pressed="false" title="Switch between light and dark"><svg aria-hidden="true" width="18" height="18"><use href="#i-moon"/></svg> <span>Dark</span></button>
+<button type="button" id="menu-toggle" class="btn-secondary" aria-expanded="false" aria-controls="view-nav">Menu</button>
+</div>
+</div>
+</header>
 
-  <main class="container">
-    <div id="view-rescuer" class="grid-layout">
-    <section class="card">
-      <h2>1. Pet Profile &amp; Photo Input (Fresh Inputs)</h2>
-      <div class="preset-row">
-        <button type="button" id="preset-senior-dog" class="btn-secondary">Load Sample: Senior Injured Dog</button>
-        <button type="button" id="preset-kitten-litter" class="btn-secondary">Load Sample: Kitten Litter (Qty 3)</button>
-      </div>
+<main>
+<section id="view-home" class="home" aria-labelledby="home-title">
+<figure class="home-pet">
+<img src="./assets/max.webp" width="800" height="800" alt="Max, a golden senior dog in a star-stitched green scarf" />
+<figcaption>Max is made up. His picture is drawn by this app.</figcaption>
+</figure>
+<div class="home-copy">
+<div class="who" role="group" aria-label="Choose a pet">
+<button type="button" class="chip" data-who="max" aria-pressed="true">Max, a dog</button>
+<button type="button" class="chip" data-who="mochi" aria-pressed="false">Mochi’s kittens</button>
+</div>
+<p class="home-purpose">Raise money for a rescued pet’s care with one link.</p>
+<h1 id="home-title">RM 20 helps feed Max</h1>
+<p class="home-lede">Max has a sore leg and may wait over a month for a home. Help his rescuer plan for meals while he waits.</p>
+<div class="amounts" role="group" aria-label="Gift amount">
+<button type="button" class="chip" data-gift="10" aria-pressed="false">RM 10</button>
+<button type="button" class="chip" data-gift="20" aria-pressed="true">RM 20</button>
+<button type="button" class="chip" data-gift="50" aria-pressed="false">RM 50</button>
+</div>
+<button type="button" id="door-help" class="btn-primary" disabled>Preview a RM 20 gift</button>
+<div class="gift-bowl"><canvas id="gift-bowl" aria-hidden="true"></canvas><span>3 pieces = 1 day of food</span></div>
+<button type="button" class="btn-secondary home-plan" data-go="rescuer" data-blank>Make a care plan for your own pet</button>
+<p class="practice-note">No real money moves.</p>
+<div id="home-error" class="home-error hidden" role="alert">
+<p>Part of the page didn’t load, so we can’t show a care plan yet. Check the connection and try again.</p>
+<button type="button" id="home-retry" class="btn-secondary">Try again</button>
+</div>
+</div>
+<div class="home-how">
+<h2>How this raises money for rescued animals</h2>
+<ol>
+<li><strong>A rescuer makes a care plan.</strong> The app estimates how long the pet may wait and what its care costs.</li>
+<li><strong>They share one link.</strong> It opens a donor page for that pet.</li>
+<li><strong>Donors give to a named need.</strong> A sponsor can match gifts or fund several plans.</li>
+<li><strong>A receipt releases the money.</strong> It is held until then. All money here is practice.</li>
+</ol>
+</div>
+</section>
 
-      <form id="pet-form" class="form-grid">
-        <label>Pet Name <input type="text" name="Name" value="Bella" maxlength="80" /></label>
-        <label>Type
-          <select name="Type">
-            <option value="1">Dog (1)</option>
-            <option value="2">Cat (2)</option>
-          </select>
-        </label>
-        <label>Primary Breed <select name="Breed1"></select></label>
-        <label>Secondary Breed <select name="Breed2"></select></label>
-        <label>Gender
-          <select name="Gender">
-            <option value="1">Male</option>
-            <option value="2" selected>Female</option>
-            <option value="3">Mixed group</option>
-          </select>
-        </label>
-        <label>State <select name="State"></select></label>
-        <label>Main Color <select name="Color1"></select></label>
-        <label>Second Color <select name="Color2"></select></label>
-        <label>Third Color <select name="Color3"></select></label>
-        <label>Age (Months) <input type="number" name="Age" value="36" min="0" max="360" /></label>
-        <label>Quantity <input type="number" name="Quantity" value="1" min="1" max="25" /></label>
-        <label>Maturity Size
-          <select name="MaturitySize">
-            <option value="1">Small (1)</option>
-            <option value="2" selected>Medium (2)</option>
-            <option value="3">Large (3)</option>
-            <option value="4">Extra Large (4)</option>
-          </select>
-        </label>
-        <label>Fur Length
-          <select name="FurLength">
-            <option value="1" selected>Short (1)</option>
-            <option value="2">Medium (2)</option>
-            <option value="3">Long (3)</option>
-          </select>
-        </label>
-        <label>Vaccinated
-          <select name="Vaccinated">
-            <option value="1">Yes (1)</option>
-            <option value="2" selected>No (2)</option>
-            <option value="3">Not Sure (3)</option>
-          </select>
-        </label>
-        <label>Dewormed
-          <select name="Dewormed">
-            <option value="1">Yes (1)</option>
-            <option value="2" selected>No (2)</option>
-            <option value="3">Not Sure (3)</option>
-          </select>
-        </label>
-        <label>Sterilized
-          <select name="Sterilized">
-            <option value="1">Yes (1)</option>
-            <option value="2" selected>No (2)</option>
-            <option value="3">Not Sure (3)</option>
-          </select>
-        </label>
-        <label>Health
-          <select name="Health">
-            <option value="1">Healthy (1)</option>
-            <option value="2" selected>Minor Injury (2)</option>
-            <option value="3">Serious Injury (3)</option>
-          </select>
-        </label>
-        <label>Adoption Fee (MYR) <input type="number" name="Fee" value="0" min="0" max="5000" /></label>
-        <label>Photos Uploaded <input type="number" name="PhotoAmt" value="2" min="0" max="30" /></label>
-        <label>Videos Uploaded <input type="number" name="VideoAmt" value="0" min="0" max="10" /></label>
-        <label class="full-span">Profile Description
-          <textarea name="Description" rows="3" maxlength="10000">Friendly rescued dog recovering from a paw injury, needs vaccination and spay sponsorship while waiting for a forever home.</textarea>
-        </label>
-        <label class="full-span">Upload Pet Photo (JPEG / PNG / WebP, max 10 MB)
-          <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" />
-        </label>
-      </form>
+<div id="view-rescuer" class="container page hidden">
+<div class="page-head">
+<h2>Make a care plan</h2>
+<p>Tell us about the animal. You’ll see what its care might cost, and get a page you can send to people.</p>
+<span id="model-status-badge" class="badge badge-warn">Getting ready…</span>
+<button type="button" id="retry-load" class="btn-secondary hidden">Try again</button>
+</div>
+<div class="grid-layout">
+<section class="card">
+<h2>Who needs care?</h2>
+<p class="muted">Try a sample or edit the form. Leave out contact details.</p>
+<div class="preset-row">
+<button type="button" id="preset-senior-dog" class="btn-secondary" disabled>Max · Senior dog</button>
+<button type="button" id="preset-kitten-litter" class="btn-secondary" disabled>Mochi · Three kittens</button>
+<button type="button" id="preset-blank" class="btn-secondary" disabled>New blank pet</button>
+<button type="button" id="unlock-btn" class="btn-link hidden">Start again to try another pet</button>
+</div>
+<p id="form-locked-note" class="pool-note hidden" role="status">Form inputs are locked while a practice gift is active. Click “Start again to try another pet” above to edit a new pet.</p>
 
-      <div id="photo-preview-wrap" class="preview-wrap hidden">
-        <img id="photo-preview" alt="Uploaded pet preview" />
-      </div>
-      <div id="form-error" class="alert-error hidden" role="alert"></div>
+<form id="pet-form" class="form-grid">
+<fieldset class="form-grid full-span"><legend>1. Basic details</legend>
+<label>Pet name <input type="text" name="Name" value="Max" maxlength="80" /></label>
+<label>Type
+<select name="Type">
+<option value="1" selected>Dog</option>
+<option value="2">Cat</option>
+</select>
+</label>
+<label>Age
+<span class="input-pair">
+<input type="number" name="Age" value="84" min="0" max="360" step="any" aria-describedby="age-words" />
+<select name="AgeUnit" aria-label="Age unit">
+<option value="months" selected>months</option>
+<option value="years">years</option>
+</select>
+</span>
+<span id="age-words" class="muted field-note"></span>
+</label>
+<label>How many animals <input type="number" name="Quantity" value="1" min="1" max="25" /></label>
+<label>Main breed <select name="Breed1"></select></label>
+<label>Second breed <select name="Breed2"></select>
+<span class="muted field-note">Rare breeds share one estimate.</span>
+</label>
+<label>Gender
+<select name="Gender">
+<option value="1" selected>Male</option>
+<option value="2">Female</option>
+<option value="3">Mixed group</option>
+</select>
+</label>
+<label>State <select name="State"></select></label>
+</fieldset>
+<fieldset class="form-grid full-span"><legend>2. Health and care</legend>
+<label>Vaccinated
+<select name="Vaccinated">
+<option value="1">Yes</option>
+<option value="2" selected>No</option>
+<option value="3">Not Sure</option>
+</select>
+</label>
+<label>Dewormed
+<select name="Dewormed">
+<option value="1">Yes</option>
+<option value="2" selected>No</option>
+<option value="3">Not Sure</option>
+</select>
+</label>
+<label>Sterilized
+<select name="Sterilized">
+<option value="1">Yes</option>
+<option value="2" selected>No</option>
+<option value="3">Not Sure</option>
+</select>
+</label>
+<label>Health
+<select name="Health">
+<option value="1">Healthy</option>
+<option value="2">Minor Injury</option>
+<option value="3" selected>Serious Injury</option>
+</select>
+</label>
+</fieldset>
+<fieldset class="form-grid full-span"><legend>3. Story and photo</legend>
+<label class="full-span">Their story
+<textarea name="Description" rows="3" maxlength="10000">Senior rescued dog with a chronic leg injury. Needs veterinary care and long-term food support.</textarea>
+</label>
+<label id="photo-dropzone" class="full-span dropzone">Add a photo if you like. It stays on this device. JPEG, PNG or WebP, up to 10 MB.
+<input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" disabled />
+</label>
+<p class="sample-row full-span">No photo to hand? Try a sample:
+<button type="button" class="btn-link" data-sample="clear">a clear picture</button>
+<button type="button" class="btn-link" data-sample="text">one with text on it</button>
+<button type="button" class="btn-link" data-sample="other">something that is not a pet</button>
+</p>
+</fieldset>
+<details class="how"><summary>More details (optional): fee, photos, looks</summary>
+<fieldset class="form-grid full-span"><legend>Listing</legend>
+<label class="third">Adoption fee (RM) <input type="number" id="pet-fee" name="Fee" value="0" min="0" max="5000" step="any" /></label>
+<label class="third">Photos in listing <input type="number" name="PhotoAmt" value="2" min="0" max="30" />
+<span id="photo-count-note" class="muted field-note" role="status"></span>
+</label>
+<label class="third">Videos in listing <input type="number" name="VideoAmt" value="0" min="0" max="10" /></label>
+</fieldset>
+<fieldset class="form-grid full-span"><legend>Looks</legend>
+<label class="third">Main colour <select name="Color1"></select></label>
+<label class="third">Second colour <select name="Color2"></select></label>
+<label class="third">Third colour <select name="Color3"></select></label>
+<label>Grown size
+<select name="MaturitySize">
+<option value="1">Small</option>
+<option value="2" selected>Medium</option>
+<option value="3">Large</option>
+<option value="4">Extra Large</option>
+</select>
+</label>
+<label>Fur length
+<select name="FurLength">
+<option value="1" selected>Short</option>
+<option value="2">Medium</option>
+<option value="3">Long</option>
+</select>
+</label>
+</fieldset>
+</details>
+</form>
+<p id="photo-unsupported" class="pool-note hidden">This browser cannot run the photo check. The risk estimate and the care plan still work.</p>
+<div id="photo-consent" class="pool-note hidden" role="dialog" aria-labelledby="photo-consent-text">
+<p id="photo-consent-text">The first photo check downloads about 113 MB, once, and can use over 600 MB of memory. Use Wi-Fi if you can; on an older phone, skip it. The photo stays on this device.</p>
+<div class="action-row">
+<button type="button" id="photo-consent-yes" class="btn-primary">Download and check</button>
+<button type="button" id="photo-consent-no" class="btn-secondary">Not now</button>
+</div>
+</div>
+<div id="photo-busy" class="hidden" role="status">
+<progress id="photo-progress" max="113000000" value="0" aria-label="Photo check download"></progress>
+<span id="photo-progress-text" class="muted"></span>
+<button type="button" id="photo-cancel" class="btn-secondary">Cancel</button>
+</div>
+<p id="text-warning" class="pool-note hidden" role="status"></p>
 
-      <button type="button" id="analyze-btn" class="btn-primary" disabled>Run Client-Side ML &amp; Generate Campaign</button>
-    </section>
+<div id="form-error" tabindex="-1" class="alert-error hidden" role="alert"></div>
 
-    <section class="card">
-      <h2>2. Care-Need &amp; Photo Results</h2>
-      <div class="metrics-row">
-        <div class="metric-box">
-          <span class="metric-label">Long-Stay Risk (&gt;30d)</span>
-          <strong id="metric-risk">—</strong>
-        </div>
-        <div class="metric-box">
-          <span class="metric-label">Predicted Photo Popularity</span>
-          <strong id="metric-paw">—</strong>
-        </div>
-        <div class="metric-box">
-          <span class="metric-label">Care Goal</span>
-          <strong id="metric-goal">—</strong>
-        </div>
-      </div>
+<button type="button" id="analyze-btn" class="btn-primary" disabled>4. Calculate care plan</button>
+<p id="draft-note" class="muted hidden">Saved on this device only. The photo is never saved.
+<button type="button" id="clear-draft" class="btn-link">Clear saved form</button></p>
+</section>
 
-      <h3>Key Care &amp; Risk Drivers</h3>
-      <ul id="risk-factors-list" class="tips-list">
-        <li>Run analysis to see profile care drivers.</li>
-      </ul>
-      <div class="action-row">
-        <button type="button" id="copy-summary-btn" class="btn-secondary" disabled>Copy Campaign Summary</button>
-        <span id="copy-status" class="muted" role="status"></span>
-      </div>
+<section class="card result-card">
+<div class="result-head">
+<figure id="rescuer-stage" class="mini-stage" aria-label="Live 3D pet preview"></figure>
+<div class="result-meta">
+<h2 id="plan-title">Care plan</h2>
+<p id="rescuer-traits" class="muted trait-line"></p>
+</div>
+</div>
+<div class="metrics-row" aria-live="polite">
+<div class="metric-box">
+<span class="metric-label">Wait over 30 days</span>
+<strong id="metric-risk">—</strong>
+</div>
+<div class="metric-box">
+<span class="metric-label">Photo popularity</span>
+<strong id="metric-paw">—</strong>
+<span class="metric-sub muted">Next to other pet photos</span>
+</div>
+<div class="metric-box">
+<span class="metric-label">Care goal</span>
+<strong id="metric-goal">—</strong>
+</div>
+</div>
 
-      <h3>Photo Appeal Tips</h3>
-      <p class="muted">The score estimates page views from the photo alone. It is a weak signal and does not predict donations.</p>
-      <ul id="photo-tips-list" class="tips-list">
-        <li>Upload a photo to check blur, framing and visibility of the face.</li>
-      </ul>
+<div id="review-box" class="pool-note hidden" role="status">
+<strong>Needs a person’s review before money is paid out</strong>
+<ul id="review-list" class="tips-list"></ul>
+</div>
+<div id="advisory-box" class="advisory-note hidden" role="status">
+<strong>Planning reminder (outside the goal)</strong>
+<ul id="advisory-list" class="tips-list"></ul>
+</div>
+<p id="plan-stale" class="muted hidden" role="status">Press Calculate care plan to see the numbers.</p>
+<button type="button" id="open-donor" class="btn-primary" disabled>Preview donor page</button>
+</section>
 
-      <h3>Care Costs Used for Goals</h3>
-      <p class="muted" id="cost-note">Edit these to match your clinic. They lock after the first pledge.</p>
-      <div class="form-grid">
-          <label>Food, per pet per month (RM) <input type="number" id="cost-foodPerPetMonth" data-cost="foodPerPetMonth" min="0" max="5000" step="1" /></label>
-          <label>Vaccination, per pet (RM) <input type="number" id="cost-vaccinationPerPet" data-cost="vaccinationPerPet" min="0" max="5000" step="1" /></label>
-          <label>Deworming, per pet (RM) <input type="number" id="cost-dewormingPerPet" data-cost="dewormingPerPet" min="0" max="5000" step="1" /></label>
-          <label>Spay / neuter, per pet (RM) <input type="number" id="cost-sterilizationPerPet" data-cost="sterilizationPerPet" min="0" max="5000" step="1" /></label>
-          <label>Minor injury (RM) <input type="number" id="cost-minorInjury" data-cost="minorInjury" min="0" max="5000" step="1" /></label>
-          <label>Serious condition (RM) <input type="number" id="cost-seriousInjury" data-cost="seriousInjury" min="0" max="5000" step="1" /></label>
-      </div>
-      <div id="cost-error" class="alert-error hidden" role="alert"></div>
-    </section>
-    </div>
+</div>
+<section class="card why-card">
+<div>
+<h3>Why this number?</h3>
+<ul id="risk-factors-list" class="tips-list">
+<li>Work out the plan to see what moved the number.</li>
+</ul>
+<details class="how"><summary>How sure is this?</summary>
+<p class="muted">These are patterns from past listings. They aren’t causes, and they say nothing about how urgent the pet’s medical needs are.</p>
+<p class="muted">This is a rough guess at whether the pet will wait more than a month, so we round it. A longer wait means more months of food in the plan, from one to four. <span id="food-months"></span> Check every amount before you share it.</p>
+</details>
+<p id="group-notes" class="muted"></p>
+<div id="slow-box" class="hidden">
+<button type="button" id="slow-btn" class="btn-secondary">Show the 100-day outlook</button>
+<p id="slow-risk" class="muted" role="status"></p>
+</div>
+<div class="action-row">
+<button type="button" id="copy-summary-btn" class="btn-secondary" disabled>Copy a short summary</button>
+<span id="copy-status" class="muted" role="status"></span>
+</div>
 
-    <section id="view-donor" class="card hidden">
-      <div class="section-head">
-        <h2>Care Milestones <span class="badge badge-sim">Simulated Sandbox Payments</span></h2>
-        <button type="button" id="reset-campaign-btn" class="btn-secondary hidden">Start New Campaign (Reset Pledges)</button>
-      </div>
-      <p class="muted">Care costs are planning estimates in Malaysian ringgit, not clinic quotes. The rescuer can edit them.</p>
-      <div id="milestones-list" class="milestones-list"></div>
+</div>
+<div class="photo-results">
+<div id="photo-preview-wrap" class="preview-wrap hidden">
+<img id="photo-preview" class="hidden" alt="Uploaded pet preview" />
+<button type="button" id="photo-clear" class="btn-secondary hidden">Remove photo</button>
+</div>
+<div>
+<h3>Listing photo coach</h3>
+<details class="how"><summary>What does the rating mean?</summary>
+<p class="muted">The rating is a rough guess at how much attention the photo will get. It doesn’t change the money needed or a pet’s place in the sponsor list. But if you had entered 0 photos, adding one changes that to 1, which can change the estimate.</p>
+</details>
+<p id="photo-risk" class="muted"></p>
+<ul id="photo-tips-list" class="tips-list">
+<li>Upload a photo above to check the framing, the eyes, and anything covering the pet.</li>
+</ul>
+</div>
+</div>
+</section>
 
-      <div class="pledge-controls">
-        <label>Supporter Name <input type="text" id="donor-name" value="Alex Tan" maxlength="60" /></label>
-        <label class="checkbox-row">
-          <input type="checkbox" id="sponsor-match" checked />
-          Include Simulated Corporate Sponsor Match (up to +50%)
-        </label>
-      </div>
-      <div id="pledge-error" class="alert-error hidden" role="alert"></div>
+<section class="card costs-card">
+<h3>Planning costs in ringgit</h3>
+<p class="muted" id="cost-note">Edit these to match your clinic. They lock after the first pledge.</p>
+<div class="form-grid">
+<label>Cat food, per month (RM) <input type="number" id="cost-foodCatMonth" data-cost="foodCatMonth" min="0" step="any" /></label>
+<label>Dog food, per month (RM) <input type="number" id="cost-foodDogMonth" data-cost="foodDogMonth" min="0" step="any" /></label>
+<label>Vaccination, per pet (RM) <input type="number" id="cost-vaccinationPerPet" data-cost="vaccinationPerPet" min="0" step="any" /></label>
+<label>Deworming, per pet (RM) <input type="number" id="cost-dewormingPerPet" data-cost="dewormingPerPet" min="0" step="any" /></label>
+<label>Spay / neuter, per pet (RM) <input type="number" id="cost-sterilizationPerPet" data-cost="sterilizationPerPet" min="0" step="any" /></label>
+<label>Minor injury (RM) <input type="number" id="cost-minorInjury" data-cost="minorInjury" min="0" step="any" /></label>
+<label>Serious condition (RM) <input type="number" id="cost-seriousInjury" data-cost="seriousInjury" min="0" step="any" /></label>
+</div>
+<div id="cost-error" class="alert-error hidden" role="alert"></div>
+<h3>Outside Malaysia?</h3>
+<p class="muted">Show and type every amount in your currency, then set the costs above to your local prices. The estimates were learned from Malaysian listings, and the fees are Malaysian assumptions. Saving reloads the page.</p>
+<div class="form-grid pair">
+<label>Currency code <input type="text" id="currency-code" maxlength="3" autocomplete="off" /></label>
+<label>One ringgit equals <input type="number" id="currency-rate" min="0.001" max="100000" step="any" /></label>
+</div>
+<button type="button" id="currency-apply" class="btn-secondary">Use this currency</button>
+<div id="currency-error" class="alert-error hidden" role="alert"></div>
+</section>
+</div>
 
-      <h3>Simulated Payout Routing Ledger (97% Recipient / 3% Sandbox Gateway / 0% Platform)</h3>
-      <div id="ledger-list" class="ledger-list">
-        <p class="muted">No simulated pledges recorded yet.</p>
-      </div>
-    </section>
+<section id="view-donor" class="journey hidden" aria-label="Help a pet">
+<nav class="trail" aria-label="Journey stops">
+<ol class="container">
+<li><button type="button" data-stop="stop-meet"><span id="trail-meet">Meet Max</span></button></li>
+<li><button type="button" data-stop="stop-give" id="trail-give">Your gift</button></li>
+<li><button type="button" data-stop="stop-proof">Sample receipt</button></li>
+</ol>
+</nav>
 
-    <section id="view-sponsor" class="card hidden">
-      <h2>Sponsor Pool <span class="badge badge-sim">Simulated</span></h2>
-      <p class="muted">One pool is shared by risk: the pet most likely to wait longest is covered first. The pets below are invented examples. Sponsor matches on pledges come out of the same pool.</p>
-      <div class="form-grid">
-        <label>Pool size (RM) <input type="number" id="pool-size" value="1500" min="0" max="100000" step="10" /></label>
-      </div>
-      <div id="pool-error" class="alert-error hidden" role="alert"></div>
-      <p id="pool-summary" role="status"></p>
-      <div class="table-wrap">
-        <table class="pool-table">
-          <thead><tr><th>Priority</th><th>Pet</th><th>Long-stay risk</th><th>Still needed</th><th>From pool (after fee)</th></tr></thead>
-          <tbody id="pool-rows"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+<section id="stop-meet" class="stop stop-night" aria-labelledby="donor-pet-name">
+<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0C0 25 100 70 50 100"/></svg>
+<svg class="road road-lit" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0C0 25 100 70 50 100"/></svg>
+<div class="container stop-inner">
+<p class="alert-note hidden" id="unverified-note" role="note">This campaign came from a shared link. PetFinder.my has not verified the rescuer, the pet or the costs. Never send money outside a verified payment page.</p>
+<div id="donor-campaign-card" class="meet hidden">
+<figure class="meet-photo">
+<img id="donor-pet-photo" class="hidden" alt="Campaign pet photo" />
+<figcaption id="donor-photo-note" class="hidden">A generated picture, not a real listing photo</figcaption>
+</figure>
+<div class="meet-copy">
+<h2 id="donor-pet-name"></h2>
+<p id="other-pet" class="alert-note hidden" role="note">You’ve already given in this practice run, so this is still the same pet. <button type="button" id="other-pet-btn" class="btn-link">Start again with the other one</button></p>
+<p id="donor-pet-facts" class="meet-facts"></p>
+<button type="button" class="btn-primary" id="quick-gift" data-stop="stop-give">Choose a need</button>
+<blockquote id="donor-pet-story" class="hidden"></blockquote>
+<p class="big-fact"><span id="donor-wait-line"></span></p>
+<details class="how">
+<summary>How we know</summary>
+<p>The model learned from 14,993 past listings on PetFinder.my. The guess is far from perfect. In tests on rescuers it had not seen, shown one pet that waited over 30 days and one that didn’t, it picked the right one about 69 times in 100. For a single animal it can easily be wrong.</p>
+<p>What changed the number most:</p>
+<ul id="donor-drivers-list" class="tips-list"></ul>
+</details>
+</div>
+</div>
+</div>
+</section>
 
-  <footer class="container footer-note">
-    <p>
-      <strong>PetFinder.my - AI Fur Good</strong> · Open Source (MIT License) · All payment hooks are simulated for hackathon demonstration; zero live PetFinder.my requests are made.
-    </p>
-  </footer>
+<section id="stop-give" class="stop stop-sunrise" aria-labelledby="passport-title">
+<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0C0 25 100 70 50 100"/></svg>
+<svg class="road road-lit" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0C0 25 100 70 50 100"/></svg>
+<div class="container stop-inner">
+<section id="care-passport" class="hidden">
+<h2 id="passport-title">Care plan &amp; your gift</h2>
+<p id="passport-summary" class="stop-lede"></p>
+<div class="goal-line">
+<progress id="donor-goal-progress" max="100" value="0" aria-label="Overall campaign funding progress"></progress>
+<p id="donor-goal-summary"></p>
+</div>
+<details class="how">
+<summary>How we know</summary>
+<p>These are our own planning amounts, not quotes from a clinic. We looked at published Malaysian price guides, but most amounts don’t match one exactly. The rescuer can change any of them. A pet likely to wait longer gets more months of food, up to four.</p>
+<p><span class="badge badge-warn">Unverified profile</span> Nobody has checked this pet or these costs yet.</p>
+</details>
+</section>
+<div id="donor-review-box" class="alert-note hidden" role="status">
+<strong>Needs a person’s review before money is paid out</strong>
+<ul id="donor-review-list" class="tips-list"></ul>
+</div>
+<div id="donor-advisory-box" class="advisory-note hidden" role="status">
+<strong>Planning reminder (outside the goal)</strong>
+<ul id="donor-advisory-list" class="tips-list"></ul>
+</div>
+<div id="milestones-list" class="milestones-list"></div>
+<div id="pledge-error" class="alert-error hidden" role="alert"></div>
+<p id="pledge-receipt" role="status"></p>
+<details class="how">
+<summary>Payment options and fees</summary>
+<div class="pledge-controls">
+<label>Display name <input type="text" id="donor-name" placeholder="Anonymous" maxlength="60" /></label>
+<label>Simulated payment method
+<select id="pay-method">
+<option value="wallet">DuitNow QR or e-wallet · 1.5%</option>
+<option value="fpx">FPX online banking · RM 1.25</option>
+<option value="card">Malaysian card · 1.8%</option>
+</select>
+</label>
+<label class="checkbox-row">
+<input type="checkbox" id="sponsor-match" checked />
+Match up to 50% from the sponsor pool
+</label>
+</div>
+<figure class="qr-sample"><div aria-hidden="true"></div><figcaption>Sample only: where a DuitNow QR would show. It is not a code and cannot be scanned.</figcaption></figure>
+<p>We don’t take a cut. The payment company does, and these are Billplz’s published rates before tax. For a small gift, QR is cheapest.</p>
+</details>
+<button type="button" class="btn-next" data-stop="stop-proof">Follow the money</button>
+</div>
+</section>
 
-  <script type="module" src="./src/main.js"></script>
+<button type="button" id="give-float" class="btn-primary hidden">Give to a need</button>
+<section id="stop-proof" class="stop stop-morning" aria-labelledby="proof-title">
+<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0C0 25 100 70 50 100"/></svg>
+<svg class="road road-lit" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0C0 25 100 70 50 100"/></svg>
+<div class="container stop-inner">
+<h2 id="proof-title">Sample receipt</h2>
+<p id="proof-summary" class="stop-lede" role="status"></p>
+<div id="reviewer-box" class="pool-note hidden">
+<p id="reviewer-state" role="status"></p>
+<div class="action-row">
+<button type="button" id="review-approve" class="btn-secondary">Reviewer: approve</button>
+<button type="button" id="review-reject" class="btn-secondary">Reviewer: reject and return the gift</button>
+</div>
+</div>
+<p id="review-result" class="alert-note hidden" role="status"></p>
+<div id="proof-list" class="proof-list"></div>
+<details class="how">
+<summary>Can a receipt be faked?</summary>
+<p>Yes. The receipts here are only samples. In real use a person or a partner clinic would have to check each one before money moves. Holding the money limits what can be lost, but it doesn’t prove the story is true.</p>
+</details>
+<details class="how">
+<summary>All pledges on this device</summary>
+<div id="ledger-list" class="ledger-list">
+<p class="muted">No simulated pledges recorded yet.</p>
+</div>
+</details>
+<div class="share">
+<h3>Send this to someone</h3>
+<div class="action-row">
+<button type="button" id="copy-link-btn" class="btn-primary" aria-describedby="link-note" disabled>Copy campaign link</button>
+<button type="button" id="copy-passport" class="btn-secondary" disabled>Copy care story and link</button>
+<button type="button" id="copy-chat" class="btn-secondary" disabled>Copy for WhatsApp</button>
+<button type="button" id="save-card" class="btn-secondary" disabled>Save pet card</button>
+<button type="button" id="copy-widget" class="btn-secondary" disabled>Copy listing add-on</button>
+<button type="button" id="reset-campaign-btn" class="btn-secondary hidden">Start again</button>
+<span id="copy-link-status" class="muted" role="status"></span>
+<span id="passport-copy-status" class="muted" role="status"></span>
+</div>
+<p class="muted" id="campaign-code" role="status"></p>
+<details class="how" id="link-details"><summary>Preview what the link shares</summary><p class="muted" id="link-length"></p><pre id="link-preview"></pre></details>
+<p class="muted" id="link-note">Anyone who has the link can read it. Signing shows if it was changed, not who made it: compare the campaign code with the rescuer’s own listing. Photos and pledges stay in this tab, and pledges are gone if you reload.</p>
+</div>
+</div>
+</section>
+</section>
+
+<section id="view-sponsor" class="container page hidden">
+<div class="page-head">
+<h2>If you sponsor, who gets the money?</h2>
+<p class="muted">Set a fund and see how far it goes across six made-up pets and your own plan. Money already promised to match donors comes out first. Nothing is really paid.</p>
+</div>
+<div class="card">
+<div class="pool-layout">
+<div class="pool-controls">
+<div class="form-grid">
+<label>Your fund (RM) <input type="number" id="pool-size" value="1500" min="0" max="100000" step="0.01" /></label>
+<label>Who goes first
+<select id="pool-policy">
+<option value="risk">Longest wait first</option>
+<option value="balanced">Balanced: long waits and more pets</option>
+<option value="efficiency">Most waiting per ringgit</option>
+<option value="protected">Balanced with litter protection</option>
+</select>
+</label>
+</div>
+<div class="form-grid filter-row">
+<label>Animals
+<select id="pool-species">
+<option value="all">Dogs and cats</option>
+<option value="dog">Dogs</option>
+<option value="cat">Cats</option>
+</select>
+</label>
+<label>Kind of care
+<select id="pool-need">
+<option value="all">Any care</option>
+<option value="medical">Injury or illness</option>
+<option value="preventive">Vaccines, deworming, neutering</option>
+<option value="litter">Litters</option>
+</select>
+</label>
+</div>
+</div>
+<div class="pool-result">
+<div id="pool-error" class="alert-error hidden" role="alert"></div>
+<p class="pool-note hidden" role="status" id="pool-caution">Litters and costly cases can get left out, so look at those yourself. In our test, litters got 21.2% of what they needed with longest wait first, 16.4% with Balanced and 2.5% with per ringgit.</p>
+<p class="pool-note hidden" role="status" id="litter-rule"></p>
+<div id="pool-ribbon" class="ribbon" aria-hidden="true"></div>
+<details open><summary>Compare the same budget across policies</summary><div id="pool-comparison"></div>
+<p id="pool-same" class="muted hidden">For these pets, longest wait and Balanced give each one the same amount. They part when a cheaper plan has nearly as long a wait.</p></details>
+<p id="pool-summary" role="status"></p>
+<div class="action-row">
+<label class="check-row"><input type="checkbox" id="pool-young" /> Show a backup month of food for young pets</label>
+<button type="button" id="pool-csv" class="btn-secondary">Download as CSV</button>
+</div>
+
+</div>
+</div>
+<div id="sponsor-spotlight" class="sponsor-spotlight">
+<figure id="sponsor-stage" class="sponsor-stage"></figure>
+<div class="sponsor-spot-copy">
+<p class="muted">Choose a pet in the table below to meet them in 3D.</p>
+<h3 id="sponsor-spot-name">Kopi</h3>
+<p id="sponsor-spot-facts" class="muted"></p>
+<p id="sponsor-spot-funding" class="spot-funding"></p>
+</div>
+</div>
+<div class="table-wrap">
+<table class="pool-table">
+<thead><tr><th>Order</th><th>Pet</th><th>Likely to wait</th><th>Still needed</th><th>Gets (after RM 1.25 bank fee)</th><th>Care</th></tr></thead>
+<tbody id="pool-rows"></tbody>
+</table>
+</div>
+<details class="how">
+<summary>How we tested these choices</summary>
+<p>We replayed past listings 1,825 times, about seven pets and RM 1,500 each time. “Longest wait” sent 67.8% of the money to pets that did wait over 30 days and fully paid 1,994 of their plans. The mix sent 67.2% and paid 2,304. Per ringgit sent 56.2% and paid 3,074. A shuffled order sent 54.8%. No choice wins on everything, and none shows that money gets a pet adopted.</p>
+<p>The costs were made up for the test, and the guesses were for listings the model hadn’t learned from.</p>
+</details>
+</div>
+</section>
+
+<section id="view-cost" class="container page hidden">
+<div class="page-head">
+<h2>What would it cost to run?</h2>
+<p class="muted">Allow 1.2 MB per visitor and 113 MB for a first photo check. This estimate assumes one visit each with no cached files. Repeat checks can use more data.</p>
+</div>
+<div class="card">
+<div class="calc-layout">
+<div class="form-grid calc-controls">
+<label class="full-span slider">Monthly visitors <span id="calc-visitors-val">1,000</span>
+<input type="range" id="calc-visitors" min="1000" max="50000" step="500" value="1000" />
+</label>
+<label class="full-span slider">Visitors checking photos <span id="calc-photo-pct-val">30%</span>
+<input type="range" id="calc-photo-pct" min="0" max="100" step="5" value="30" />
+</label>
+<label class="full-span slider">Visitors who give <span id="calc-conv-pct-val">2.0%</span>
+<input type="range" id="calc-conv-pct" min="0" max="15" step="0.5" value="2" />
+</label>
+<label>Average gift (RM)
+<input type="number" id="calc-avg-pledge" min="1" max="2000" step="0.01" value="20" />
+</label>
+<label>Payment method
+<select id="calc-method">
+<option value="wallet">DuitNow QR or e-wallet · 1.5%</option>
+<option value="fpx">FPX online banking · RM 1.25</option>
+<option value="card">Malaysian card · 1.8%</option>
+</select>
+</label>
+</div>
+<figure class="visitors">
+<svg id="visitor-dots" viewBox="0 0 320 80" aria-hidden="true"></svg>
+<figcaption>Each dot is about 1 visitor in 100, rounded. <b class="key-gives">Filled</b> ones give; <b class="key-checks">terracotta-ringed</b> ones check a photo.</figcaption>
+</figure>
+</div>
+<div class="metrics-row metrics-row-cost">
+<div class="metric-box">
+<span class="metric-label">Data sent</span>
+<strong id="calc-bandwidth">—</strong>
+<span id="calc-tier-status" class="metric-sub muted"></span>
+</div>
+<div class="metric-box">
+<span class="metric-label">Server for the checks</span>
+<strong id="calc-server-cost">RM 0.00</strong>
+<span class="metric-sub muted">They run on the visitor’s device</span>
+</div>
+<div class="metric-box">
+<span class="metric-label">Left for care after fees</span>
+<strong id="calc-net-raised">—</strong>
+<span id="calc-pledge-count" class="metric-sub muted"></span>
+</div>
+</div>
+</div>
+<div class="card">
+<h3>Browser or rented server?</h3>
+<p class="muted">What it would cost to run the checks in the visitor’s browser, compared with a rented server. For the server we assumed RM 180 a month plus RM 0.10 per photo check. Taking real payments later would add a small webhook worker (~RM 22.50/mo above free tier).</p>
+<div class="comparison-grid">
+<div class="comparison-card comparison-card-accent">
+<span class="comparison-tag">What we built</span>
+<h4>In the browser</h4>
+<figure><figcaption>Where the gifts go</figcaption><div id="flow-browser" class="ribbon" aria-hidden="true"></div></figure>
+<p>Server each month: <strong id="opt-a-infra">RM 0.00</strong></p>
+<p>Left for care: <strong id="opt-a-net">—</strong></p>
+<p>Gifts needed to cover it: <strong id="opt-a-breakeven">0</strong></p>
+<p id="opt-a-note" class="muted"></p>
+</div>
+<div class="comparison-card">
+<span class="comparison-tag">The usual way</span>
+<h4>On a rented server</h4>
+<figure><figcaption>Where the gifts go</figcaption><div id="flow-server" class="ribbon" aria-hidden="true"></div></figure>
+<p>Server each month: <strong id="opt-b-infra">—</strong></p>
+<p>Left for care: <strong id="opt-b-net">—</strong></p>
+<p>Gifts needed to cover it: <strong id="opt-b-breakeven">—</strong></p>
+<p id="opt-b-note" class="muted">You pay for the server even if nobody gives. Our assumption: 10 sen a photo check.</p>
+</div>
+</div>
+<p id="flow-note" class="muted" role="status"></p>
+<h3>What does this leave out?</h3>
+<p class="muted">We assume each donor gives once, and the share who give and the amount are guesses. For scale, 1.6% of visitors to nonprofits surveyed in <a href="https://mrbenchmarks.com/website-performance/" rel="noopener">M+R Benchmarks 2026</a> gave. That survey is not about Malaysia, and a new page may do far worse. We left out matching, tax on fees, the RM 1.25 bank fee per payout, checking receipts, staff time, refunds and the payment system itself. This demo has raised RM 0.</p>
+<p class="muted">We plan to host the demo on Cloudflare Pages Free, which covers this kind of traffic within fair-use limits, with files up to 25 MiB (the photo model is split into parts under 24 MiB each). It isn’t online yet, and it takes no real donations.</p>
+</div>
+</section>
+</main>
+
+<dialog id="motion-ask" class="evidence-dialog motion-ask" aria-labelledby="motion-ask-title" aria-describedby="motion-ask-text">
+<form method="dialog">
+<svg aria-hidden="true"><use href="#i-paw" /></svg>
+<h2 id="motion-ask-title">Turn on better graphics and movement?</h2>
+<p id="motion-ask-text">Yes: sharper pets that move. No: limited graphics, and the pets stay still.</p>
+<div><button class="btn-primary" value="yes">Yes</button><button class="btn-secondary" value="no">No</button></div>
+<p>You can change this later with the button beside a pet.</p>
+</form>
+</dialog>
+<dialog id="evidence-dialog" class="evidence-dialog" aria-labelledby="evidence-title">
+<div class="evidence-head">
+<h2 id="evidence-title">Model &amp; data card</h2>
+<button type="button" id="evidence-close" class="btn-secondary">Close</button>
+</div>
+<p class="muted">All models run locally in your browser with zero external API calls. Trained on PetFinder.my’s 14,993 listings and 9,912 Pawpularity photos; scored on held-out rescuers and photos.</p>
+<div class="evidence-grid">
+<div class="evidence-stat"><span class="metric-label">Profile wait-risk ROC-AUC</span><strong>0.694</strong><span class="metric-sub muted">0.719 with a photo</span></div>
+<div class="evidence-stat"><span class="metric-label">Photo popularity RMSE</span><strong>17.61</strong><span class="metric-sub muted">PE-Core with linear heads</span></div>
+<div class="evidence-stat"><span class="metric-label">Sponsor replay (1,825 pools)</span><strong>67.8%</strong><span class="metric-sub muted">Long-stay funds vs 54.8% shuffled</span></div>
+<div class="evidence-stat"><span class="metric-label">Last risk run on this device</span><strong id="evidence-latency">—</strong><span class="metric-sub muted">0 external network requests</span></div>
+</div>
+<ul>
+<li><strong>Privacy &amp; trust:</strong> Photos stay on-device. Shared links are signed with WebCrypto ECDSA P-256 and stripped of phone/e-mail/URLs when displayed.</li>
+<li><strong>Limits:</strong> Predictions reflect historical PetFinder.my listings, not medical urgency. No real payments move in this demo.</li>
+<li><strong>Licenses:</strong> MIT code · CC BY 4.0 documentation · Apache 2.0 photo encoder (PE-Core-B-16).</li>
+</ul>
+</dialog>
+
+<footer class="container footer-note">
+<p>
+<strong>PetFinder.my - AI Fur Good</strong> · Open Source (MIT Code / CC BY 4.0 Docs) · <button type="button" id="evidence-btn" class="btn-link">Model &amp; data</button> · A hackathon demo: no real payments, and nothing is sent to PetFinder.my. A contest entry, not an official PetFinder.my service. Models learned from PetFinder.my’s Adoption Prediction and Pawpularity data.
+</p>
+</footer>
+
+<script type="module" src="./src/main.js?v=9"></script>
 </body>
 </html>

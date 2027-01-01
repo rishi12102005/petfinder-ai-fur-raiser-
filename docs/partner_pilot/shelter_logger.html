@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Fur-Raiser — Offline Malaysian Shelter Pilot Logger (EN / BM)</title>
+<style>
+  :root { --bg: #0f1b17; --card: #172722; --border: #2c463d; --text: #eef4f1; --muted: #a6bdb4; --accent: #f0b44c; --ok: #46c28e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 20px; line-height: 1.45; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 1.5rem; }
+  p.sub { margin: 0 0 18px; color: var(--muted); font-size: 0.95rem; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tab { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+  .tab.active { background: var(--accent); color: #161a18; border-color: var(--accent); }
+  .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  label { display: flex; flex-direction: column; gap: 5px; font-size: 0.85rem; color: var(--muted); }
+  input, select { background: #101d19; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.95rem; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  button.primary { background: var(--accent); color: #161a18; border: 0; padding: 10px 16px; border-radius: 9px; font-weight: 700; cursor: pointer; }
+  button.sec { background: transparent; color: var(--text); border: 1px solid var(--border); padding: 10px 14px; border-radius: 9px; cursor: pointer; }
+  .notice { background: #132c24; border: 1px solid #2b634f; padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; color: #c7ebdd; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.85rem; }
+  th, td { text-align: left; border-bottom: 1px solid var(--border); padding: 7px 6px; }
+  .badge { display: inline-block; background: #223b32; color: var(--ok); padding: 2px 8px; border-radius: 99px; font-size: 0.78rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI Fur-Raiser — Track 2 Shelter Pilot Logger <span class="badge">Offline · PDPA-Safe · EN / BM</span></h1>
+  <p class="sub">Log Day-0 listings, Day-7 inquiries, Day-30 outcomes, and photo CTR offline in your browser. Zero server, zero personal phone/email/MyKad stored. Export clean CSVs for <code>tools/pilot_cli.py</code>.</p>
+  <div class="notice"><strong>PDPA Reminder / Peringatan PDPA:</strong> Never enter adopter names, phone numbers, WhatsApp links, emails, or MyKad numbers. This form automatically strips accidental PII before exporting CSVs.</div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="day0">1. Day-0 Listing / Hari 0 (<span id="c-day0">0</span>)</button>
+    <button class="tab" data-tab="day7">2. Day-7 Engagement / Hari 7 (<span id="c-day7">0</span>)</button>
+    <button class="tab" data-tab="day30">3. Day-30 Outcome / Hari 30 (<span id="c-day30">0</span>)</button>
+    <button class="tab" data-tab="ctr">4. Photo CTR Log (<span id="c-ctr">0</span>)</button>
+  </div>
+
+  <section class="panel active" id="p-day0">
+    <div class="grid">
+      <label>Pet ID / ID Haiwan<input id="d0-pet" placeholder="e.g. SPCA-2027-001"></label>
+      <label>Shelter / Rescuer Code<input id="d0-res" placeholder="e.g. SPCA_SELANGOR"></label>
+      <label>Species / Spesies<select id="d0-type"><option value="1">Dog / Anjing</option><option value="2">Cat / Kucing</option></select></label>
+      <label>Age (months) / Umur (bulan)<input id="d0-age" type="number" min="0" value="6"></label>
+      <label>Quantity / Bilangan<input id="d0-qty" type="number" min="1" value="1"></label>
+      <label>Intake Type / Jenis Masuk<select id="d0-intake"><option value="stray">Stray / Jalanan</option><option value="owner_surrender">Owner Surrender</option><option value="transfer">Transfer</option><option value="confiscated">Confiscated</option></select></label>
+      <label>Temperament / Perangai<select id="d0-temp"><option value="friendly">Friendly / Mesra</option><option value="calm">Calm / Tenang</option><option value="shy">Shy / Pemalu</option><option value="reactive">Reactive / Takut</option></select></label>
+      <label>Medical Severity (0-3)<select id="d0-vet"><option value="0">0 - Healthy / Sihat</option><option value="1">1 - Minor / Ringan</option><option value="2">2 - Moderate / Sederhana</option><option value="3">3 - Severe / Serius</option></select></label>
+      <label>Weight (kg) / Berat<input id="d0-wt" type="number" step="0.1" min="0.1" value="4.5"></label>
+      <label>Published Date / Tarikh Siar<input id="d0-pub" type="datetime-local"></label>
+    </div>
+    <div class="actions">
+      <button class="primary" id="add-day0">+ Add Day-0 Row</button>
+      <button class="sec" data-export="day0">Download DAY0_LISTING.csv</button>
+    </div>
+    <div id="t-day0"></div>
+  </section>
+
+  <section class="panel" id="p-day7">
+    <div class="grid">
+      <label>Pet ID / ID Haiwan<input id="d7-pet" placeholder="e.g. SPCA-2027-001"></label>
+      <label>Event Kind / Jenis Interaksi<select id="d7-kind"><option value="impression">Impression / Paparan</option><option value="visit">Visit / Tontonan</option><option value="inquiry">Inquiry / Pertanyaan</option><option value="reply">Rescuer Reply / Balasan</option></select></label>
+      <label>Anonymous Visitor Tag (optional)<input id="d7-vis" placeholder="e.g. anon-01"></label>
+      <label>Timestamp / Masa<input id="d7-at" type="datetime-local"></label>
+    </div>
+    <div class="actions">
+      <button class="primary" id="add-day7">+ Add Day-7 Event</button>
+      <button class="sec" data-export="day7">Download DAY7_ENGAGEMENT.csv</button>
+    </div>
+    <div id="t-day7"></div>
+  </section>
+
+  <section class="panel" id="p-day30">
+    <div class="grid">
+      <label>Pet ID / ID Haiwan<input id="d30-pet" placeholder="e.g. SPCA-2027-001"></label>
+      <label>Status / Status Hari 30+<select id="d30-status"><option value="adopted">Adopted / Diambil Angkat</option><option value="active">Still Active / Masih Menunggu</option><option value="withdrawn">Withdrawn / Ditarik Balik</option><option value="transferred">Transferred / Dipindahkan</option><option value="fostered">Fostered / Jagaan Sementara</option></select></label>
+      <label>Outcome Date (if adopted/exited)<input id="d30-ev" type="datetime-local"></label>
+      <label>Observed Date / Tarikh Semakan<input id="d30-obs" type="datetime-local"></label>
+    </div>
+    <div class="actions">
+      <button class="primary" id="add-day30">+ Add Outcome Row</button>
+      <button class="sec" data-export="day30">Download DAY30_OUTCOMES.csv</button>
+    </div>
+    <div id="t-day30"></div>
+  </section>
+
+  <section class="panel" id="p-ctr">
+    <div class="grid">
+      <label>Pet ID / ID Haiwan<input id="c-pet" placeholder="e.g. SPCA-2027-001"></label>
+      <label>Photo ID<input id="c-pid" placeholder="e.g. photo-1"></label>
+      <label>Feed Position (1 = top)<input id="c-pos" type="number" min="1" value="1"></label>
+      <label>Impressions<input id="c-imp" type="number" min="1" value="100"></label>
+      <label>Clicks<input id="c-clk" type="number" min="0" value="8"></label>
+      <label>Lap Sharpness (optional)<input id="c-lap" type="number" step="0.01" value="4.2"></label>
+    </div>
+    <div class="actions">
+      <button class="primary" id="add-ctr">+ Add CTR Row</button>
+      <button class="sec" data-export="ctr">Download PHOTO_CTR_LOG.csv</button>
+    </div>
+    <div id="t-ctr"></div>
+  </section>
+</div>
+<script>
+const KEY = 'afr_track2_pilot_v1';
+const state = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || { day0: [], day7: [], day30: [], ctr: [] }; } catch { return { day0: [], day7: [], day30: [], ctr: [] }; } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} render(); };
+const scrub = (s) => String(s ?? '')
+  .replace(/(?:\+?6?01[0-9][-\s]?[0-9]{3,4}[-\s]?[0-9]{4})/g, '[REDACTED]')
+  .replace(/\b\d{6}-?\d{2}-?\d{4}\b/g, '[REDACTED]')
+  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED]')
+  .replace(/https?:\/\/\S+|wa\.me\/\S+|wasap\.my\/\S+/gi, '[REDACTED]');
+const iso = (v) => v ? new Date(v).toISOString() : new Date().toISOString();
+const escCsv = (v) => { const s = scrub(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.tab, .panel').forEach(el => el.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('p-' + btn.dataset.tab).classList.add('active');
+}));
+
+document.getElementById('add-day0').onclick = () => {
+  const pet = scrub(document.getElementById('d0-pet').value.trim()); if (!pet) return;
+  state.day0.push({
+    PetID: pet, RescuerID: scrub(document.getElementById('d0-res').value.trim() || 'PARTNER'),
+    Type: +document.getElementById('d0-type').value, Age: +document.getElementById('d0-age').value,
+    Quantity: +document.getElementById('d0-qty').value, intake_type: document.getElementById('d0-intake').value,
+    temperament_tag: document.getElementById('d0-temp').value, vet_severity_tier: +document.getElementById('d0-vet').value,
+    weight_kg: +document.getElementById('d0-wt').value, published: iso(document.getElementById('d0-pub').value),
+  });
+  save();
+};
+
+document.getElementById('add-day7').onclick = () => {
+  const pet = scrub(document.getElementById('d7-pet').value.trim()); if (!pet) return;
+  state.day7.push({
+    PetID: pet, kind: document.getElementById('d7-kind').value,
+    visitor: scrub(document.getElementById('d7-vis').value.trim() || 'anon'),
+    at: iso(document.getElementById('d7-at').value),
+  });
+  save();
+};
+
+document.getElementById('add-day30').onclick = () => {
+  const pet = scrub(document.getElementById('d30-pet').value.trim()); if (!pet) return;
+  state.day30.push({
+    PetID: pet, status: document.getElementById('d30-status').value,
+    event_at: document.getElementById('d30-ev').value ? iso(document.getElementById('d30-ev').value) : '',
+    observed: iso(document.getElementById('d30-obs').value),
+  });
+  save();
+};
+
+document.getElementById('add-ctr').onclick = () => {
+  const pet = scrub(document.getElementById('c-pet').value.trim()); if (!pet) return;
+  const imp = Math.max(1, +document.getElementById('c-imp').value);
+  const clk = Math.min(imp, Math.max(0, +document.getElementById('c-clk').value));
+  state.ctr.push({
+    PetID: pet, photo_id: scrub(document.getElementById('c-pid').value.trim() || 'photo-1'),
+    feed_position: Math.max(1, +document.getElementById('c-pos').value),
+    impressions: imp, clicks: clk, lap_sharpness: +document.getElementById('c-lap').value || 0,
+    quality_mos_optional: '',
+  });
+  save();
+};
+
+const FILES = { day0: 'DAY0_LISTING.csv', day7: 'DAY7_ENGAGEMENT.csv', day30: 'DAY30_OUTCOMES.csv', ctr: 'PHOTO_CTR_LOG.csv' };
+document.querySelectorAll('[data-export]').forEach(btn => btn.addEventListener('click', () => {
+  const k = btn.dataset.export; const rows = state[k]; if (!rows.length) return;
+  const cols = Object.keys(rows[0]);
+  const csv = [cols.join(','), ...rows.map(r => cols.map(c => escCsv(r[c])).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = FILES[k]; a.click();
+}));
+
+function render() {
+  for (const k of ['day0', 'day7', 'day30', 'ctr']) {
+    document.getElementById('c-' + k).textContent = state[k].length;
+    const host = document.getElementById('t-' + k);
+    host.textContent = '';
+    if (!state[k].length) continue;
+    const cols = Object.keys(state[k][0]);
+    const tbl = document.createElement('table');
+    const trh = document.createElement('tr');
+    cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; trh.appendChild(th); });
+    tbl.appendChild(trh);
+    state[k].slice(-10).forEach(r => {
+      const tr = document.createElement('tr');
+      cols.forEach(c => { const td = document.createElement('td'); td.textContent = String(r[c]); tr.appendChild(td); });
+      tbl.appendChild(tr);
+    });
+    host.appendChild(tbl);
+  }
+}
+render();
+</script>
+</body>
+</html>

@@ -1,25 +1,75 @@
-# Demo Video Script (Target: 2m 45s — strictly <= 3:00)
+# AI Fur-Raiser walkthrough
 
-**Goal:** Pass the Top-100 video screening by clearly showing the working live system on fresh inputs, real browser ML inference, simulated funding mechanics, and `$0` server inference cost.
+The video uses local Chrome captures, 3D pets drawn by the app, on-screen summaries and an offline synthetic voice. No donations occur.
 
-## 0:00 – 0:30 | Problem & Zero-Cost Architecture
-- Show the live GitHub Pages URL and top status badge (`Trained Browser Models Loaded` · `Server Inference: RM 0 per 1,000 users`).
-- Explain in 2 sentences: passive "Donate Now" buttons don't tell donors which pet needs help or what funds buy, and shelters cannot afford expensive AI servers. Everything here runs in the visitor's browser.
+## 0:00 · Cover
 
-## 0:30 – 1:25 | Rescuer View (Fresh Inputs & Live Photo Check)
-- Click **Load Sample: Senior Injured Dog** (or enter a fresh pet profile) and click **Run Client-Side ML & Generate Campaign**.
-- Point out **Long-Stay Risk (>30d)** (LightGBM + Text Blend, ROC-AUC `0.698`, ECE `0.008`), **Key Care & Risk Drivers**, and **Care Goal (RM)**.
-- Edit one clinic cost (e.g., Vaccination RM) to show live milestone recalculation.
-- Upload a pet photo -> show **Predicted Photo Popularity** (MobileNetV3-Small ONNX) and the precision-gated **Photo Appeal Tips**.
+What can twenty ringgit do for a dog still waiting for a home?
 
-## 1:25 – 2:05 | Donor View (Simulated Pledge & Abuse Guards)
-- Switch to **Donor: campaign and pledge**.
-- Submit a simulated pledge with **Sponsor Match (+50%)** checked -> show the 97% recipient / 3% gateway / 0% platform ledger entry and progress bar update.
-- Briefly trigger an invalid input or rapid-click rate limit to show the built-in safeguards.
+## 0:04 · Start
 
-## 2:05 – 2:30 | Sponsor View (Shared Pool Ranking)
-- Switch to **Sponsor: shared pool** -> enter a pool amount and show pets ranked highest long-stay risk first (matching the `81.7%` vs `49.7%` out-of-fold targeting replay).
+The start page shows one pet and one gift. Twenty ringgit feeds Max for about four days.
 
-## 2:30 – 2:45 | Cost Proof & Wrap-Up
-- Open Browser DevTools **Network** tab: show zero external API calls and zero `PetFinder.my` requests.
-- Summarize: MIT-licensed code, public Kaggle Notebook, and `RM 0` server inference cost.
+## 0:11 · Kittens
+
+Or meet three kittens. Each pet is a model drawn by this app.
+
+## 0:17 · Profile
+
+Meet Max, our fictional senior dog. His rescuer needs to budget for food and care.
+
+## 0:24 · Estimate
+
+The model estimates about an eighty six percent chance of waiting over thirty days. It uses profile details and text. These signals cannot establish medical urgency.
+
+## 0:37 · Cost Edit
+
+We budget four months of food for this example. Lower the vaccination allowance by ten ringgit.
+
+## 0:44 · Photo
+
+Choosing a photo loads the second model in the browser. It checks framing and visibility, and shows how the photo shifts the estimate. The goal and sponsor order ignore it.
+
+## 0:57 · Campaign
+
+The revised goal is one thousand four hundred and five ringgit. A link carries the profile and costs. Photos and payments stay in this tab.
+
+## 1:07 · Meet
+
+A donor can meet the pet before giving.
+
+## 1:11 · Pledge
+
+A donor chooses food, leaves matching on, and pledges twenty ringgit. Every payment here is simulated.
+
+## 1:20 · Receipt
+
+The shared pool adds ten. After a thirty sen fee, twenty nine ringgit and seventy sen go to the care plan.
+
+## 1:28 · Guard
+
+A second pledge above the limit is rejected. Real payments would require server controls and verified recipients.
+
+## 1:37 · Share
+
+A signed link that was edited is called out. There is also a pet card and a listing add-on.
+
+## 1:44 · Risk
+
+The sponsor has fifteen hundred ringgit. Ten are already committed. Ranking by long stay risk covers one plan and part of the next.
+
+## 1:54 · Efficiency
+
+Switch to risk per ringgit. Three plans are covered. Expensive cases can fall behind, so a person should review this choice.
+
+## 2:04 · Compare
+
+We keep each rescuer together across grouped folds. A set-aside group was viewed twice, so we do not call it an untouched test. On grouped development replays, risk first directed sixty eight percent of net funds to long stays, versus fifty five percent when shuffled.
+
+## 2:24 · Cost
+
+Both models run on the visitor device. Cloudflare Pages static hosting has no asset bandwidth charge on the current tier. If twenty of a thousand visitors give twenty ringgit each, three hundred and ninety four remains after QR processing, before activation, payout and staff costs.
+
+## 2:44 · Zero
+
+Without donors, that falls to zero. The next test is whether people choose a milestone and follow through.

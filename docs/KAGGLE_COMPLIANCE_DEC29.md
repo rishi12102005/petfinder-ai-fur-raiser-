@@ -1,0 +1,40 @@
+# AI Fur Good compliance review | December 29, 2026
+
+**Verdict — unfinished submission.** I found no confirmed disqualifying act in the material checked. I cannot certify full compliance or the team's account history. A local prototype and pending links do not establish a qualifying entry.
+
+I retrieved the nine competition pages using Kaggle's authenticated list-pages API. The 35,361-character rules page matched Kaggle/competition_rules_full.txt exactly after text decoding. This audit covers the [rules](https://www.kaggle.com/competitions/petfinder-ai-fur-good/rules), [overview, timeline and judging](https://www.kaggle.com/competitions/petfinder-ai-fur-good/overview), [data conditions](https://www.kaggle.com/competitions/petfinder-ai-fur-good/data) and [submission portal](https://www.kaggle.com/competitions/petfinder-ai-fur-good/projects). It does not establish whether a separate online draft has been completed.
+
+## Local follow-up
+
+The [organizer FAQ](https://www.kaggle.com/competitions/petfinder-ai-fur-good/discussion/772118) requires commercially permissible external inputs and maintainable trained weights. The static notebook uses torchvision default MobileNet weights. Resolve the licensing question recorded in RULES_VERIFIED.md before release. The separate Gold archive is a candidate and its manifest label is not evidence of every upstream right. Neither V9 nor Gold is the static demo's default model.
+
+The revised draft has 1,360 whitespace-separated words and discloses pretrained features and Codex assistance. Local real-input browser checks passed after fixing the stale donor portrait during a listing switch. The baseline figures passed verify_run.py. These results supersede the local test status below. No public upload, external availability check or clean Kaggle notebook execution was performed.
+
+## Submission checks at initial review
+
+| Requirement | Evidence and remaining action |
+|---|---|
+| One submitted writeup up to 1,500 words | submission/writeup.md has 1,356 whitespace-separated words including Markdown. Recheck after editing. All four final links are marked pending. An unsubmitted draft is ineligible. |
+| Digital fundraising with meaningful ML | Care sponsorships, matching, milestone funding and photo checks fit the purpose. Payments are explicitly simulated, which Kaggle allows. Keep physical sales, warehousing and delivery logistics outside the product. Explain who handles real payouts, verifies evidence and resolves fraud. |
+| Fresh-input working link through judging | No final URL in the draft. Verify an external judge can enter a new profile, upload an original image, receive a prediction, pledge and complete simulated checkout. Check mobile and empty inputs. No server was started for this audit. |
+| Public GitHub for application code | The writeup references an earlier repository. Verify public access to the exact release commit. The local and exported main.js differ by 109 insertions and 14 deletions. Freeze a single release before recording or publishing. |
+| Reproducible public Kaggle Notebook attached under Project Files | Local notebook has 21 numbered code cells and no saved execution error detected. Public attachment and a clean Kaggle run are unverified. Run with the permitted datasets, compare exported predictions with the actual demo and document dependencies. |
+| Cover, screenshots and YouTube walkthrough | Cover and screenshots exist. Local MP4 header reports 172.62 seconds, below 180 seconds. YouTube link pending. Verify final playback, permission for all images, fresh-input ML and sponsor flow. Video content was not re-audited frame by frame. |
+| Payment disclosure, validation, costs and proceeds | Draft includes payer, simulated money flow, grouped development validation, illustrative fees and monthly cost versus proceeds per 1,000 users. Refresh assumptions for the deployed version. Count server inference if enabling V9. |
+| Credentials and privacy | Basic key/password pattern check found no obvious assignments in writeup or notebook. No exact training pet, rescuer or Pawpularity IDs detected in saved notebook outputs. This does not clear all files or media. Inspect release, commit history and attachments before publishing. Private attachments become public after the deadline. For gated access link a separate private notebook shared with andykoh and martynaplomecka, never attach it. |
+
+## Model claims and scoring
+
+The draft describes a static profile model at .694 AUC, .712 with photo risk and .719 with an optional encoder. V9 is conditional on local mode and its training is absent from notebook source. Its .73128 development AUC and 67.40% accuracy cannot be represented as the public static model's results. Keep the static path consistent across notebook, release, video and cost estimates or reproduce and host the complete V9 path. Clarify that task-specific training used PetFinder data with pretrained components. Distinguish photo popularity from human-rated quality, disclose development reuse and keep synthetic scores separate. Update the AI assistance disclosure to include Codex for accuracy.
+
+The [evaluation rubric](https://www.kaggle.com/competitions/petfinder-ai-fur-good/overview/evaluation) gives modeling and impact 30 points each, functionality 20, costs 10 and communication 10. No 90% predictive threshold or sub-one RMSE is required. Prioritize reproducibility and a working funding flow over further tuning.
+
+## Rules beyond the deliverables
+
+* A, B1–3 and C1–5 require registration, acceptance, one account per participant, one team of at most five and one submission per team. Confirm age or approved exception, region, sanctions, employer permissions and merger status privately. Check that any merger has not unsubmitted the entry. Account history cannot be verified from source code.
+* B4 limits competition data to noncommercial permitted uses. No tracked root data files were found. Exported CSVs found were four partner templates. Check samples, logs, model assets and prior releases for recoverable private records. Do not share the historical review IDs or keys with nonparticipants. Immediately notify Kaggle of possible unauthorized access or transmission and assist remediation.
+* B6 and the Data page prohibit automated live PetFinder.my access and copying live listings. The limited script scan found a briefing hyperlink, no confirmed scraper. This cannot establish past network behavior. Use Kaggle archives and synthetic or original demo inputs. Avoid automated organizer-site checks. Confirm external data and models are equally available free or meet reasonableness, licensing and reproducibility conditions. Do not use exclusive shelter data in the competition without resolving eligibility with Kaggle. The stated synthetic examples concern demonstrations and transactions. Keep synthetic training experiments outside official results unless cleared.
+* B5–7 and C6 require open licensing and restrict private competition code sharing across teams. MIT and CC BY 4.0 are appropriate starting points. Verify actual rights to third-party dependencies, weights, textures, music and other assets, retain notices and document exceptions. Prior private sharing cannot be checked locally.
+* B7–8 and C7–18 cover judging, winner verification, sponsor rights, legal terms, taxes, privacy, warranties and disqualification. Keep reproducible training and application source, environment, parameters and third-party procurement instructions ready. Monitor Kaggle notices, respond within one week of first winner contact and return required eligibility, license and tax documents. Recheck updates before submitting.
+
+The live Timeline lists February 28, 2027 at 23:59 UTC for final submission, March 1 at 05:29 IST. It does not list a separate merger cutoff in the retrieved text. Treat February 21 as a conservative internal target from earlier notes. Keep links working through actual judging, even if it extends beyond the anticipated April 30 announcement.

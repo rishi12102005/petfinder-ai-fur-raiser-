@@ -1,0 +1,43 @@
+# No licensed data promises large gains
+No lawfully usable dataset found adds listing dates, views, enquiries, rescuer history or more labelled Malaysian listings in a way that would improve the current adoption-wait model by a large amount. Commercially usable shelter records with intake and outcome dates do exist, but they are foreign, carry no listing text, photos or engagement, and measure a different clock. One public repository appears to hold almost everything wanted, but it has no licence. In experiments inside two US shelters, dates and shelter load added about **+0.016 AUC**; adding survival training on all intakes brought the total to **+0.02 to +0.03**, and neither figure can be assumed to transfer. The only direct transfer test to Malaysian listings scored near chance. The practical route is to record first-week activity from consenting testers through the product and to stop searching for a download.
+
+## What exists fails on licence, fields or both
+
+The working test is the organiser's: external data needs a licence that allows commercial use, such as CC0, CC BY, MIT or Apache 2.0 ([discussion 772118](https://www.kaggle.com/competitions/petfinder-ai-fur-good/discussion/772118), wording not independently re-checked), and must be public and equally accessible or meet the Reasonableness Standard ([Rules](https://www.kaggle.com/competitions/petfinder-ai-fur-good/rules)).
+
+| Signal wanted | Best source found | Verdict |
+|---|---|---|
+| Dates | [San Jose](https://data.sanjoseca.gov/dataset/animal-shelter-intake-and-outcomes) (CC0, 61,324 rows), [Long Beach](https://data.longbeach.gov/api/explore/v2.1/catalog/datasets/animal-shelter-intakes-and-outcomes) (CC BY 4.0), [Austin legacy](https://data.austintexas.gov/api/views/9t4d-g238.json) (Public Domain) | Usable, but intake to outcome, not listing to adoption |
+| Views and enquiries | [Rehome repository](https://github.com/lexisly/rehome_diversion) | Not usable: no licence |
+| Rescuer history | [2019 PetFinder.my data](file:///D:/petfinder-ai-fur-good/data/petfinder-adoption-prediction/train/train.csv) has rescuer IDs but no dates | Past-only history cannot be built or tested |
+| More labelled listings | [Tabular re-upload](https://www.kaggle.com/datasets/datuman/petfinder-adoption-tabular-only-tables) of the 2019 data; [US listings from the Petfinder.com API](https://huggingface.co/datasets/meganariley/shelter-dogs) | Re-upload adds zero new pets ([local check](file:///D:/petfinder-ai-fur-good/docs/REAL_ENGAGEMENT_SEARCH.md)); API copy has no established rights or confirmed adoption date |
+
+Other near misses do not change the verdict. RescueGroups has adopted dates, but its terms grant only temporary use and display and require derived information to be deleted if access ends ([API terms](https://rescuegroups.org/api-terms-of-service/)), which conflicts with handing over retrainable weights. Shelter Animals Count licenses its data for research or internal non-commercial use ([agreement](https://www.shelteranimalscount.org/wp-content/uploads/2023/02/SAC-Requestor-Data-Use-Agreement.pdf)). LA County and Dallas publish dated records with no licence listed ([LA County](https://data.lacounty.gov/api/search/v1/collections/dataset/items?q=animal%20pawstats), [Dallas](https://www.dallasopendata.com/api/views/uyte-zi7f.json)). No new Malaysian or Southeast Asian row-level adoption data turned up.
+
+South Korea's national abandoned-animal API is labelled unrestricted ([data.go.kr](https://www.data.go.kr/data/15098931/openapi.do)), and developer code shows an intake date and an "ended, adoption" status ([project samples](https://github.com/lemin37-dev/re-bom/pull/13)). No adoption-date field was confirmed. Dating adoptions by repeated polling would leave under two months of collection before the 28 February 2027 deadline, and the result would still be foreign shelter data.
+
+## The one rich dataset is public but unlicensed
+
+Ly and Protopopova's paper points readers to a GitHub repository holding its cat and dog data from Adopt-a-Pet's Rehome service ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC10936303/)). Its analysis script references **creation date, adoption date, profile views, application and question counts, listing story and relinquisher ID** ([R script](https://raw.githubusercontent.com/lexisly/rehome_diversion/main/Ly_Protopopova_Rehome_Code.R)). The spreadsheets were not opened, so completeness is unknown. This corrects the project's earlier position that no open copy of such data existed.
+
+Availability is not permission. GitHub records no licence for the repository ([repository record](https://api.github.com/repos/lexisly/rehome_diversion)), and the article's CC BY 4.0 licence does not extend to those files. The fields also suggest personal information. View and application counts look like lifetime totals, which grow while a pet stays listed, so using them to predict waiting time would leak the answer even with a licence. A request to the authors and Adopt-a-Pet for a public commercial-use licence is the only way to change the verdict. A private permission would not satisfy equal access on its face. Whether to ask is your decision; nothing was sent.
+
+## Dates and survival modelling buy a few hundredths
+
+The best pet-domain measurements found are this project's own unpublished shelter experiments. Against a static intake profile, adding timestamps, past-only shelter load and survival modelling of animals that left without adoption raised AUC from **0.756 to 0.786 in Austin and 0.687 to 0.707 in Long Beach** ([local temporal study](file:///D:/petfinder-ai-fur-good/docs/PRIORITY12_SHELTER_TEMPORAL.md)). Timestamps and shelter load alone supplied only about +0.016 in each city, with an interval including zero in Long Beach. The rest came from a change of method and training data. Both were scored only on animals eventually adopted, which is not knowable at intake. The 2019 data lacks the dates these features need.
+
+Transfer is worse. A Sonoma County model using species, age and black/white colour scored **AUC 0.526 on 12,760 Malaysian listings**, and a 10% blend moved the offline V9 model from 0.73128 to 0.73091 ([local transfer audit](file:///D:/petfinder-ai-fur-good/docs/EXTERNAL_TRANSFER_DEC29.md)). That rules out this narrow method, not every method, but adding more tables with the same thin fields is unlikely to do better.
+
+Early views and enquiries remain the most plausible new signal, yet no pet study measuring their gain was found. In crowdfunding, accuracy rose from 75.3% to 83.6% with pledge data from the first 10% of a campaign ([Tran et al.](https://arxiv.org/pdf/1607.06839)), but early pledges are part of the outcome being predicted, so that gain overstates what views would do for adoption.
+
+## Collect the missing signal instead
+
+Keep the shelter tables out of the training set and use them only as separate benchmarks for duration and survival methods. Have the product log each listing's publication time, monitoring coverage, first-week exposure and enquiries, and outcome, including listings with no events and those still open. Test with your own community or friends; the organiser advises against contacting Malaysian shelters and rescuers ([discussion 772118](https://www.kaggle.com/competitions/petfinder-ai-fur-good/discussion/772118)). This replaces the shelter-partnership step in earlier project notes. PetFinder.my, as host, is the likeliest holder of Malaysian listing dates and engagement. You could ask on the public forum whether it would release such data to all entrants; nothing shows it will.
+
+When enough outcomes exist, compare the day-0 score with a day-7 update **on the same listings still open at day seven**, and hold out later rescuers. A tester cohort will be small and unlike live PetFinder.my traffic, so treat it as proof that the pipeline works, not as evidence of a gain. Until then, spend effort on calibration, review thresholds and honest wording about uncertainty. These make the output more useful but do not by themselves raise AUC.
+
+## Conclusion
+
+The bottleneck is a missing measurement, not a missing download. A large improvement would need a signal about demand after publication, and even that is an untested hypothesis for pets. The entry should present its current accuracy plainly and offer the logging design as the route to better predictions, without promising a number.
+
+This was not an exhaustive search. Several national portals and research repositories were not queried directly, some pages were read only through automated extracts, and dataset licences should be re-read on the publisher's page before use.

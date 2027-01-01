@@ -1,30 +1,20 @@
-"""Make synthetic test photos and the scores Python gives them, for browser_check.mjs.
+"""Make test photos and the scores Python gives them, for browser_check.mjs.
 
-No competition photos are used, so this is safe to publish and run anywhere.
-Usage: python tests/browser_reference.py OUTPUT_DIR
+Default inputs are synthetic. --real adds local-only paths, never copies dataset photos.
+Usage: python tests/browser_reference.py OUTPUT_DIR [--real]
 """
 import json
 import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import onnxruntime as ort
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-
-
-def shared_features():
-    """The notebook's photo loading and resizing functions."""
-    nb = json.loads((ROOT / "notebooks" / "petfinder_fundraising_model.ipynb").read_text(encoding="utf-8"))
-    cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
-    imports = "\n".join(
-        line for line in "".join(cells[0]["source"]).splitlines() if line.startswith(("import ", "from "))
-    )
-    shared = next(c for c in cells if "shared-features" in c["metadata"].get("tags", []))
-    ns = {}
-    exec(imports + "\n" + "".join(shared["source"]), ns)
-    return ns
+sys.path.insert(0, str(ROOT / "tools"))
+from photo_preprocess import shared_features  # noqa: E402
 
 
 def textured(width, height, seed):
@@ -56,21 +46,61 @@ def make_photos(out):
     return names + ["rotated.jpg", "transparent.png"]
 
 
+def photo_outputs(feature, heads, risk):
+    """The same sums as peOutputs() in app/src/inference.js."""
+    f = feature.astype(float)
+    unit = f / max(np.linalg.norm(f), 1e-8)
+    W, b = heads[:13 * 768].reshape(13, 768), heads[13 * 768:13 * 768 + 13]
+    rest = heads[13 * 768 + 13:]
+    mean, basis, scale, leftover = rest[:768], rest[768:33 * 768].reshape(32, 768), rest[33 * 768:-1], rest[-1]
+    z = W @ unit + b
+    score = np.clip(z[0], 0.01, 0.99)
+    away = unit - mean
+    p = basis @ away
+    far = (((p * scale) ** 2).sum() + ((away ** 2).sum() - (p ** 2).sum()) * leftover) / 768
+    shift = np.clip(risk["bias"] + float(np.dot(risk["weights"], f)), risk["low"], risk["high"])
+    return np.array([np.log(score / (1 - score)), *z[1:], shift, far])
+
+
 def main(out):
     out.mkdir(parents=True, exist_ok=True)
     ns = shared_features()
     meta = json.loads((ROOT / "app" / "models" / "photo_model.json").read_text(encoding="utf-8"))
-    session = ort.InferenceSession(str(ROOT / "app" / "models" / "photo_model.onnx"), providers=["CPUExecutionProvider"])
+    folder = ROOT / "app" / "models" / "encoder"
+    head = json.loads((folder / "head.json").read_text(encoding="utf-8"))
+    session = ort.InferenceSession(b"".join((folder / p).read_bytes() for p in head["parts"]), providers=["CPUExecutionProvider"])
+    heads = np.fromfile(folder / "heads.bin", "<f4").astype(float)
     sigmoid = lambda v: 1 / (1 + np.exp(-v))
     expected = {}
-    for name in make_photos(out):
-        pixels = ns["photo_input"](ns["load_rgb"](out / name))[None].astype("float32")
-        logits = session.run(None, {"pixels": pixels})[0][0]
+    photos = {name: out / name for name in make_photos(out)}
+    # A generated dog picture (not a dataset photo), so the photo range check sees a pet.
+    photos["demo-dog.png"] = ROOT / "submission" / "media" / "max-render.png"
+    if '--real' in sys.argv:
+        data = ROOT / 'data' / 'petfinder-pawpularity-score'
+        frame = pd.read_csv(data / 'train.csv')
+        sample = pd.concat([frame.loc[frame.Blur == v].sample(n, random_state=42)
+                            for v, n in [(1, 10), (0, 20)]])
+        photos.update({f'local-{i:02d}': data / 'train' / f'{pid}.jpg' for i, pid in enumerate(sample.Id)})
+    for name, path in photos.items():
+        rgb = ns["load_rgb"](path)
+        pixels = ns["photo_input"](rgb)[None].astype("float32")
+        logits = photo_outputs(session.run(None, {"pixels": pixels})[0][0], heads, head)
         tips = [
             t["advice"] for t in meta["tips"]
             if (sigmoid(logits[t["index"]]) if t["bad"] == 1 else 1 - sigmoid(logits[t["index"]])) >= t["threshold"]
         ]
-        expected[name] = {"score": float(np.clip(sigmoid(logits[0]) * 100, 1, 100)), "tips": tips}
+        lap = ns["lap_center50"](rgb)
+        if cal := meta.get("blur_calibrator"):
+            z = cal["intercept"] + cal["coef_logit"] * float(logits[cal["index"]]) + cal["coef_lap"] * lap
+            if sigmoid(z) >= cal["threshold"]:
+                tips.append(cal["advice"])
+        expected[name] = {"score": float(np.clip(sigmoid(logits[0]) * 100, 1, 100)), "tips": tips,
+                          "path": str(path), "lap": lap}
+        if rng := meta.get("out_of_range"):
+            expected[name]["distance"] = float(logits[rng["index"]])
+        if stack := meta.get("risk_head"):
+            shift = np.clip(float(logits[stack["index"]]) - stack["centre"], stack["low"], stack["high"])
+            expected[name]["riskShift"] = float(shift)
     (out / "expected.json").write_text(json.dumps(expected), encoding="utf-8")
 
 

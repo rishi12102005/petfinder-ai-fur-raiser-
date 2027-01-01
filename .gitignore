@@ -8,10 +8,17 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .pytest_tmp/
+.pytest_tmp_*/
 .ipynb_checkpoints/
 
 # Local agent runtime state
 .gravitas/
+
+# Local reference prototype (kept out of public GitHub repository)
+/Kaggle/
+
+# Clean publish-ready submission export bundle
+/dist-submission/
 
 # Environment & secrets
 .env
@@ -21,3 +28,13 @@ kaggle.json
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local audit outputs: private file paths.
+audit-*.csv
+audit-verification.txt
+.audit_*/
+
+# Private: listing and photo identifiers, local paths.
+/BEST_MODEL/
+/current-inventory.csv
+/CURRENT-METRICS.csv

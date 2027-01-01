@@ -1,0 +1,9 @@
+# The first-load byte limit is measured on these files, so keep their line endings the same everywhere.
+app/**/*.js text eol=lf
+app/**/*.css text eol=lf
+app/**/*.html text eol=lf
+app/**/*.json text eol=lf
+app/**/*.txt text eol=lf
+app/_headers text eol=lf
+# The larger photo network is binary.
+app/models/encoder/*.bin -text

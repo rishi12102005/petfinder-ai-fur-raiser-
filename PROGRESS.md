@@ -1,8 +1,170 @@
-# Progress as of December 16, 2026
+# Current state, December 31, 2026
+
+Photo model replaced: frozen PE-Core-B16 (network `5e795ae08043…`, heads `31eac3f69cb5…`) with linear heads, run `data/review/pe_run`. RMSE 17.61, Spearman 0.476, profile plus photo AUC 0.719, 100-day 0.755 and 0.779 with a photo. The MobileNetV3 network, the separate closer check and `app/models/photo_model.onnx` are gone. Older sections below are history. Reproduce with `python tools/verify_run.py data/review/pe_run`. The demo video and screenshots in `submission/media/` still show the old app.
+
+# Progress as of December 28, 2026
+
+## December 28 · Clean-slate deduped survival audit, Track 2 Malaysian shelter pilot kit & production escrow backend
+
+- **Frontend untouched:** Zero changes were made to `app/` (initial payload remains `1,176,500` B / `342,126` B gzip, English-only 5-view static demo).
+- **Connected-component deduplicated discrete-time survival (`tools/clean_slate_survival.py`, [`docs/CLEAN_SLATE_ML.md`](docs/CLEAN_SLATE_ML.md)):** Merged `4,755` development rescuers, `50,258` SHA-256 photo digests (`1,648` duplicate pairs), `1,019` exact description pairs (`>=40` chars), and `82` near-duplicate DINO+SigLIP pairs into `4,718` transitive components with **`0` cross-fold leaks**. Under zero-leak splits, even the all-photo DINOv2 + SigLIP2 + E5 survival ceiling reached `0.72105` AUC (`+0.00181`, 99% CI `[-0.0052, +0.0083]`, `Speed 2 vs 3` `0.5724`), failing the `+0.005` gate — shipped models in `app/models/` remain unchanged. Training on 5 discrete survival hazards raised single-kitten hits at `50%` from `75` to `104` (+39%) even on the 52 MB 4-bit PE-Core encoder, lifted Malay-text AUC to `0.686–0.690`, calibrated mean expected care-months to `1.811–1.813` vs `1.813` observed, and achieved `78.4%–79.0%` selective accuracy outside `[0.28, 0.72]` (~30% coverage).
+- **Track 2 Malaysian shelter pilot kit ([`docs/partner_pilot/PARTNER_BRIEF.md`](docs/partner_pilot/PARTNER_BRIEF.md), `tools/import_partner_csv.py`):** Added bilingual EN/BM outreach brief targeting PetFinder.my, SPCA Selangor, PAWS, SCAS/MDDB, Cat Beach Penang, SPCA Penang, HOPE JB, FurryKids Safehaven, SPCA KK, and Sarawak SSPCA, plus Day-0/Day-7/Day-30 CSV templates and a PDPA-compliant CSV→JSONL converter (strips Malaysian phones, MyKad/ICs, emails, URLs, handles; salted SHA-256 hashes RescuerID and visitor keys) wired end-to-end into `tools/prospective.py`.
+- **Production escrow & NGO reference backend (`reference-backend/`):** Added standalone Cloudflare Worker + D1 SQLite schema implementing constant-time Billplz `X-Signature` HMAC-SHA256 verification, idempotent `bill_id` ingestion, strict escrow DAG (`held -> receipt_uploaded -> reviewer_approved -> released` / `reviewer_rejected -> refunded`), flagged-campaign human review gate, and Malaysian ROS/SSM NGO checks (`6/6` passing tests in `tests/test_backend_escrow.mjs`).
+
+## December 25 · Fallback, CUDA comparison and browser reliability
+
+The current metrics use the profile estimate for 291 listings without a photo. Profile AUC is 0.69417, standard photo AUC 0.71176 and optional PE-Core AUC 0.71924. Rescuer bootstrap 99% intervals for successive AUC differences are [0.01061, 0.02372] and [0.00315, 0.01110]. These figures assume all available photos are checked. See [evaluation notes](docs/ROUTE_EVALUATION.md).
+
+The five-fold nested CUDA comparison did not qualify a replacement. AUC reached 0.71967 for binary and 0.71888 for ordinal. Ordinal recall under four months fell from 41.45% to 38.90%. Only 56 of 622 individually listed kittens with a long wait exceeded or met the 50% profile threshold. The rescuer interface flags this limitation. The incremental notebook replay matched the deployed encoder digest, with maximum probability drift below 0.000063 over 12,469 images. Full extraction from scratch is still unverified.
+
+Optional model chunks now stream directly into one buffer. Cancellation covers metadata requests and stale results. The worker terminates after the estimate. Both Chrome suites passed and the local closer request took 4.2 seconds in each. Hardware memory was not remeasured during the run. The cost view includes optional uptake, and the Node payload inventory separates all three stages.
+
+## December 24 · Larger photo encoder as an optional download
+
+With the 6 MB limit lifted, four frozen encoders were screened on each listing's first photo (`tools/screen_encoders.py`): PE-Core-B16 0.7187, EVA-02 0.7156, ConvNeXt 0.7145; SigLIP2, which taught the current model and served only as a yardstick, 0.7201. PE-Core (Apache-2.0, Meta) was exported to a 98 MB browser file (8-bit weights; 119 MB with the runtime and current network). In Chrome it matches Python, takes 2.5 s a photo on this laptop (13.8 s with 4x slowdown) and adds 235 MB of memory.
+
+**Gate (`tools/gate_encoder.py`, fixed before the run): passed.** Scored from the browser file on all 12,760 development rows: 0.7188 against 0.7114 shipped (+0.0074, 99% interval +0.0029 to +0.0110), calibration error 0.008. On the other saved rescuer split it gave 0.7188 against 0.6952 for the profile alone; no shipped photo predictions exist there. PE-Core was picked among four encoders on rows reused many times. In the app it is offered after the usual photo check, downloads only when asked, and replaces the photo shift in the displayed risk; cancelling or failing keeps the first result. Browser and Python shifts agree within 0.0025 on real photos. Measured in the real app on this laptop: the closer check takes 2.6 to 2.9 s once loaded and 6 to 8 s with loading from a local server; added tab memory is about 420 to 480 MB afterwards and peaks at 560 to 611 MB over four runs, so the 600 MB limit was passed once, by 11 MB. The 4x slowdown cannot be applied to a background worker; the 13.8 s figure comes from the test page without one. First load is now 1,085,221 B.
+
+**Fine-tuning its last four blocks (`tools/finetune_encoder.py`, fixed before training): not used.** The full-precision screen gave 0.7171, below the frozen 0.7188 and the 0.7218 needed, so no browser file was made. The frozen encoder is the one to ship; popularity and tips stay with the 6 MB network.
+
+**A new profile model (`tools/screen_profile_net.py`, fixed before the run): failed.** A small neural net on the listing fields and character n-grams reached 0.6692 against 0.6942 for the shipped LightGBM blend (-0.025, 97.5% interval -0.036 to -0.015). The profile model is unchanged.
+
+
+## December 24 · Label audit, ceiling test and new design
+
+**Cleaning rules (`tools/screen_cleaning.py`, fixed before scoring): failed.** On the 12,760 development rows there are 286 repeated descriptions (890 rows), 27 of them across rescuers and 100 with mixed outcomes; 8 rows are fully identical to another; 2 ages exceed 240 months and 5 first breeds are unknown. Weighting identical rows once and treating the impossible values as missing changed ROC-AUC by -0.0002 (97.5% interval -0.0010 to +0.0004).
+
+**Ceiling test (`tools/ceiling_test.py`, research only, browser size ignored).** Adding multilingual-e5-base text vectors (MIT) to the profile recipe gained 0.0001 (not passed). Adding DINOv2 and SigLIP2 vectors of every listing photo gave 0.7268 against the shipped 0.7114 with one photo: +0.0153, 97.5% interval +0.0100 to +0.0207. So the earlier "limited signal" reading holds for text and tabular fields, not for photos. This is not the app's accuracy. Listings that waited longer may have collected more photos.
+
+**Several photos with the current network (`tools/multiphoto_run.py`, `tools/screen_multiphoto.py`): failed.** Averaging up to five photos scored 0.7124 against 0.7114 (+0.0010, 97.5% interval -0.0017 to +0.0036). The rerun reproduced the shipped first-photo score (0.7114). So more photos alone do not explain the ceiling result; stronger image features are needed, and how much they need several photos has not been tested. The shipped model is unchanged.
+
+**Distilling the large encoders into the browser-sized network (`tools/distil_run.py`, `tools/screen_distil.py`, rules fixed before training): failed.** A precheck with the first photo only gave the large encoders 0.7227, so room existed. The retrained small network followed their risk on its training photos (correlation 0.95) but scored 0.7132 on unseen rescuers, against 0.7114 shipped: +0.0018, 97.5% interval -0.0004 to +0.0038, short of the 0.005 required. Calibration, popularity RMSE (17.950 against 17.947) and all five tips passed. Accuracy work stops here; the shipped models stay. The development rows have now been reused many times.
+
+**Design.** The start page now shows one pet, one gift stated as days of food, and one button; phones get a menu. Meadow art and the script font were removed.
+
+## December 24 · Description style and homepage redesign
+
+Run `python tools/profile_language_screen.py` to reproduce the five-fold rescuer-separated comparison on 12,760 development rows. The same TF-IDF head is retained across all arms. The control reproduced deployed AUC and Brier. Added formatting, script, length and vocabulary features reached 0.69470 AUC. Averaging the control logit and three style fits yielded 0.69522 AUC, 0.22083 Brier and 64.29% accuracy compared with 0.69417, 0.22124 and 64.37% for the control at the same 0.50 threshold. The paired 97.5% interval for ensemble AUC change was −0.00106 to +0.00336 across 1,000 rescuer bootstraps. Neither challenger clears the +0.005 promotion rule. No deployed weights changed.
+
+A separate exploratory threshold check used the saved photo-adjusted probabilities. In each of five rescuer folds, selecting the lowest cutoff from 0.35 to 0.60 in 0.01 steps attaining 60% precision on the other folds gave 78.83% recall, 60.20% precision and 63.49% accuracy overall. The original base fits share training data across these threshold comparisons. This tradeoff is unsuitable as a general accuracy upgrade. Keep the current continuous estimates and planning rules.
+
+The revised home page leads with Max, two role-based actions and the practice disclosure. The mobile layout places the portrait first. Source screenshots and walkthrough in submission/media still need refresh before release.
+
+## December 24 · Nested profile training and donor preview
+
+Ran `python tools/nested_profile.py` on 12,760 development listings. Five outer rescuer folds each used three inner folds to choose among compact LightGBM, added interactions and a more regularized interaction model. Breed vocabulary was learned within each training split. The compact recipe won four folds and interactions won one. The 50 fits produced pooled AUC 0.69021, Brier 0.22236 and F1 0.62605 at 0.50. The prior tabular baseline scored 0.69059 AUC. Against the deployed profile and text blend (0.69417), the paired 1,000-draw rescuer bootstrap AUC difference interval was −0.00704 to −0.00101 (95%). Reject this tabular replacement. This comparison does not isolate the effect of interactions from removing text. Private results are in data/review/nested_profile_1224.
+
+The donor form previews a practice gift using the same simulation as submission, including remaining need, sponsor budget and gateway fees. Changing amounts, payment methods and matching updates the preview without creating ledger entries. The real-model Chrome suite verified the RM 29.70 net example before and after submission.
+
+## December 24 · Reliability and calibration review
+
+The local student model remains unchanged. An isolated worker test reproduced silent cancellation on stall and crash. The worker now distinguishes these from user cancellation. Profile use no longer waits for optional photo settings. The donor route has a direct jump to needs, a readable link preview and explicit sample receipt wording. The sponsor comparison uses the same filtered pool and available funds for all three policies.
+
+The calibration screen uses saved development predictions. Each of three seeds separates rescuers across five calibration folds. Training sets of the original base models can overlap these folds, so the results are exploratory. Run with `python tools/screen_calibration.py` on the private workspace.
+
+| Model | Original ECE | Beta ECE range | Original F1 | Beta F1 range |
+|---|---:|---:|---:|---:|
+| Profile | .01106 | .00544–.00749 | .63101 | .62652–.62675 |
+| Profile with photo | .00764 | .00527–.00662 | .64886 | .64569–.64598 |
+
+All nine photo calibration fits worsened Brier score. No candidate improved AUC. Keep the original probabilities. Consider nested retraining only for a concrete downstream calibration gain.
+
+The extended verifier finds Pearson .491 and MAE 13.10 on 9,912 photos. Predictions averaged 41.86 points below actual scores for the 578 images scoring at least 80 and 22.35 above actual scores for 1,245 images below 20. These slices condition on observed outcomes and illustrate regression toward the mean. They cannot justify a correction based on a future unknown score. Blur images had MAE 13.24. Evaluate new candidates by predicted-score bins as well as actual-score slices.
+
+Exploratory photo recalibration fit linear, quadratic and cubic least-squares mappings on four saved folds and scored the fifth, rotating through all five with outputs clipped to 1–100. RMSE was 17.9469, 17.9489 and 17.9383 respectively. The best gain of 0.0085 falls well below the 0.10 improvement requirement and slightly reduces rank correlation. Retain the original student.
+
+The Python verifier is the reference for gzip estimates. Node now applies the same exclusions and level 9 compression, though compressor implementations can yield different byte counts. Refresh captures, video and export after the final UI pass.
+
+> **Status, December 27, 2026.** Shipped run: `data/review/student_run` (RMSE 17.95, Spearman 0.450, photo-risk AUC 0.7118 standard and 0.7192 optional with missing-photo fallback, five photo tips with precision of at least 0.80). First load 1,176,500 B (342,126 B gzip), within the 1.2 MB budget. The app has five views (Start, Help a pet, For rescuers, For sponsors, Running costs) and is English only. `improve4_fp16`, `unified_v3` (withdrawn) and `unified_v4` (rejected) are historical only.
+
+**Latest (after an audit):** the Face and Blur tips are off (0.69 precision, under the 0.80 rule), and the app faults the audit found are fixed. Entries below about 75-minute runs, the 83% rejection rate, payload sizes and 7 tips are history.
+
+**Current state (local commits on `rebuild`, nothing pushed):**
+- The app uses the two-teacher student (RMSE 17.95, Spearman 0.450, photo-risk AUC 0.7114; ONNX SHA-256 `b897c908d6e36191c413ce525b3ce37da7a89f5d881087d53f532f0ea4a50ca0`). `unified_v3` was withdrawn: it was trained on a centre crop, and 28.0% of 400 unseen photos got different tips with the app's input. Trainer and app now agree on all 400.
+- `unified_v4` (same recipe, app input) was rejected by rules committed before training: RMSE 18.131 and 18.094. See `docs/PROJECT_FLOW.md`.
+- **The notebook produces the shipped model.** The full local run `data/review/student_run` (December 23, no cell errors) wrote the shipped `photo_model.onnx`. That folder is now the evidence run for `tools/verify_run.py`.
+- The notebook reads its 7.6 GB adoption photo file with plain file reads. A memory map had grown to 7 GB of RAM, and two earlier runs were stopped. The final run used at most 4.9 GB.
+- Abuse checks (simulated, `tools/simulate_abuse.py`): review catches at least 99% of false media and litter-size claims that raise the goal, with 7.7% false alarms. Every listing with a serious injury goes to review by rule, added after this simulation first caught only 2.9% of them. It misses 98.8% of false "not vaccinated, dewormed or sterilized" claims. Reloading the page resets pledge limits.
+- Pillow `BOX` resizing, used by some older tip experiments, gives different tips from the app's resize on 18 of 400 photos (4.5%), so those scores are approximate for the app.
+- **Remaining:** push (owner's decision), live demo, public Kaggle run, video upload, optional single-rater label check. No users have tested the app.
+
+**Withdrawn on December 22 (historical record; scores below used cropped photos, not the app's input): `unified_v3`**
+- **Pawpularity-only in-domain calibration (`tools/calibrate_paw_thresholds.py`):** Confirmed Kwentar-mixed val threshold contamination on `verified_photo_tips_v2` (mixed `0.6775` → test P `0.6364`, FP `24`; Pawpularity-only `0.8981` → test P `0.7917`, FP `5`; Pawpularity-only `logit + lap_center50` calibrator `0.6197` → test AP `0.5460`, **P `0.8500`**, R `0.1889`, FP `3/1,376`, FPR `0.0022`). Saved to `data/review/verified_photo_tips_v2/paw_in_domain_calibration.json`.
+- **Unified 15-output `MobileNetV3-Large` student (`tools/train_unified_photo_v3.py` → `data/review/unified_v3/`, promoted to `app/models/`):**
+  - Distilled from frozen `DINOv2-base` + `SigLIP2-base-patch16-224` teacher targets + train-only cosine feature-projection loss (`960-d -> 1536-d`, discarded at ONNX export) + masked multi-source tip supervision (`Pawpularity` `9,912` + `Open Images V7` `1,864` `Occlusion`/aux `Truncated` + `Kwentar Blur` `1,050` train-only) + `12,469` dev adoption first photos (`11,040` unlike_paw) on 5 grouped folds.
+  - **Pawpularity RMSE:** **`17.8600`** (`−0.1962` vs `improve4_fp16` `18.0562`) | **Spearman:** **`0.4560`** (`+0.0160`) | **Teacher RMSE:** `17.1508` (`Spearman 0.5186`).
+  - **Cross-fitted `PhotoRisk` ROC-AUC:** **`0.71086`** (`+0.00179` vs `0.70907`; `+0.01669` over profile-only `0.69417`).
+  - **In-domain Pawpularity `Core-4` Macro AP:** **`0.8070`** (`+0.0494` vs `control_raw` `0.7576`, `+0.0118` vs `v2` `0.7952`).
+  - **In-domain `Blur`:** raw AP **`0.5847`**, calibrated AP **`0.5987`**, **`0.8015` Precision / `31.2%` Recall** at the `0.80` floor (all 7 tips now achieve `>= 0.800` precision: `Collage 0.9133 AP`, `Occlusion 0.8705 AP`, `Info 0.8594 AP`, `Near 0.8318 AP`, `Eyes 0.7718 AP`, `Face 0.6413 AP`, `Blur 0.5987 cal AP`).
+  - **`OutOfRange`:** **`95.25%`** non-pet rejection (`1.00%` held-out pet FP).
+  - **ONNX FP16-storage:** **`6,062,001` B** (`5,605,012` B gzip, SHA-256 `c2db3f565bd7943ded5c464a4d5ba97e2deddc4f959874899307dc6c9553e059`, `0.0512` max FP32↔FP16 score gap).
+  - **Post-promotion verification:** `test_app_logic.mjs` **PASS**, `pytest` **`21/21` passed**, `browser_check.mjs --real` **ALL BROWSER CHECKS PASSED** (`0.0019` max synthetic gap, `0.0109` max local real gap across 30 PetFinder photos, `0/39` tip mismatches, `0.00082` max risk shift gap, `0 ms` longest task at 6x CPU slowdown, `0` CSP violations, `0` external requests, `0` exceptions).
+- **Model 1 tabular ensemble screen (`tools/evaluate_risk_ensemble.py` → `data/review/risk_v3/metrics.json`):** Rejected (preserved `improve4_fp16`'s compact Model 1 JSON). Best candidate `lgb_hgb_text_blend` scored ROC-AUC `0.69560` (`+0.00143`, 95% paired bootstrap CI `[-0.00052, +0.00339]`), below the `+0.005` gate. Subgroup calibration in `multiseed_lgb_hgb_cal` reduced missing-photo ECE (`n=291`) from `0.0485` to `0.0292` and CJK ECE (`n=129`) from `0.1329` to `0.1257` (documented, not promoted).
+
+**Focused adoption-risk follow-up:** Tested adding the available pet name to the existing description TF-IDF head using the same grouped development folds. OOF AUC was 0.694196 vs 0.694169 baseline (+0.000027; paired rescuer-bootstrap 95% interval [-0.000627, +0.000685]); average precision and Brier were slightly worse, with mixed fold changes. Rejected; the deployed adoption model is unchanged. This is a screen on previously reused folds, not an untouched final evaluation. The test is reproducible with `python tools/evaluate_name_text.py`; metrics and predictions are under ignored `data/review/name_text_challenger/`. No external data was added: the local Google Vision JSONs require a runtime feature extractor the browser prototype does not currently provide.
+
+**Latest follow-up (post-improve4_fp16):** Promoted MobileNetV3-Large FP16-storage for photo inference after grouped-fold and Chrome parity gates passed. Root tests: Python 21/21, real-photo browser checks pass (30 local photos, maximum gap 0.0168, 68 ms longest task); JS logic checks pass. Fresh standalone-bundle checks: Python 20 passed / 1 data-dependent test skipped, browser checks pass. Refreshed media and walkthrough (161.9 s) include updated proposed-host wording. Initial payload is 867,469 bytes (195,684 gzip); optional photo payload is 20,989,990 bytes (9,431,659 gzip), under the revised 21,100,000-byte target. Writeup links identify the stale existing repository and pending demo/notebook/video publication. No actual fundraising service is intended.
+
+**Dec 20 photo-tip repair audit & sealed Oxford evaluator (`Option A` enforced — app model unchanged):**
+- **Already-completed 10-fit experiment (`data/review/photo_tip_repair_v1/metrics.json`):** `control_raw` Macro AP `0.7576` (`Blur 0.4699`, `Occlusion 0.8279`, `Info 0.8500`, `Collage 0.8827`); `norm_only` Macro AP `0.7621` (`Blur 0.4527`, `-0.0172`); `external_blur_pretrain` Macro AP **`0.7753`** (**`+0.0177`**, 95% CI `[+0.0069, +0.0287]`, `Blur 0.4856`, `+0.0157`, `Info 0.8857`, `+0.0357`). Neither cleared the strict `+0.020` Blur AP dev gate; fits 11–12 were not run and `app/models/photo_model.onnx` remains unchanged. All 3 recipes fell below `0.80` outer Blur precision (`0.6244–0.7087`).
+- **Overlap audit (`data/review/photo_tip_repair_v1/overlap_audit.json`):** `0` exact and `0` perceptual cross-dataset overlaps across Pawpularity (`9,912` rows / `9,887` groups), Kaggle Blur (`1,050` rows), and Oxford official test (`3,669` rows / `3,662` groups); `0` quarantined rows.
+- **Sealed Oxford evaluator ready (`tools/evaluate_sealed_oxford.py`):** Verified `--verify-only` (exit `0`): `pilot_200` (`200` groups), `sealed_600` (`600` groups), **`0` pilot/sealed overlap**, exact SHA-256 checkpoint match on all 6 fold checkpoints (`control_raw_fold{1,2,3}.pt`, `external_blur_pretrain_fold{1,2,3}.pt`). Enforces `>= 30` positive/negative groups per tip, float32 inference, paired 95% group-bootstrap CIs, and automatic `disable_auto_warning` if precision `< 0.80`. Awaits two-reviewer human labeling of `pilot_200` and `sealed_600` CSV templates.
+
+**Dec 19 competition-readiness & CareMatch harvest cycle (local, not yet pushed):**
+- **Nested `/Kaggle/` (*CareMatch*) audited line-by-line (all 31 files) and added to `.gitignore`** so it remains locally for reference without polluting the public GitHub repository. Rejected CareMatch's synthetic hand-weighted heuristic (`0.67/0.23/0.08/0.02`, zero real data) while harvesting its best reusable assets: Feb 21, 2027 operational cutoff, verbatim rules checks, blind `0–3` relevance rating items (`docs/USABILITY_PROTOCOL.md`), supporter species/care-need discovery filter (`#view-sponsor`), Cloudflare/economics citations, and compact generated fictional pet portraits (`app/assets/fictional-dog.webp` `6,206` B + `fictional-cat.webp` `3,950` B = `10,156` B).
+- **2-Option Cost & Break-Even Comparison (Host Mongrel Jedi `Discussion #768559`):** Replaced stale GitHub Pages copy in `#view-cost` with Cloudflare Pages Free (`RM 0` static bandwidth, `25 MiB` asset cap) and added live `compareDeploymentOptions` comparing **Option A (Browser ONNX · Cloudflare Free: `RM 0/mo`, `0/mo` recurring break-even, `3` once for `RM 50` QR activation)** vs **Option B (Cloud Inference API baseline: `RM 180/mo + RM 0.02/photo`, `RM 186/mo` & `10` settled `RM 20` QR pledges/mo break-even at `1,000` visitors, `30%` photos)**.
+- **`improve4` (`MobileNetV3-Large` `FP16-storage`) promoted & verified:** Offline `improve4` FP32 (`12.06 MB`) achieved 5-fold RMSE `18.0562` (`-0.3572`, 5/5 folds better), Spearman `0.440`, photo-risk AUC `0.7091` (`+0.0149` over profile `0.6942`), all 7 tips >= `0.66`. Dynamic INT8 (`3.24 MB`) failed parity (`12.94` drift, `9/39` tip mismatches). FP16 weight storage (`6.06 MB` ONNX, `20.99 MB` total optional download / `9.43 MB` gzip) passed `node tests/browser_check.mjs --real` (`0.0168` max real-photo gap across 30 PetFinder photos, `0/39` tip mismatches, `65 ms` longest task at `6x` CPU slowdown) and `python tools/verify_run.py data/review/improve4_fp16` (exit `0`, clean SHA-256 manifest).
+- **Docs, Licensing & Writeup Sync:** Restored and updated project docs; added `LICENSE-DOCS` (`CC BY 4.0`) alongside `LICENSE` (`MIT`); added AI Tooling Disclosure (`Discussion #768803`); updated the competition cutoff; synced `submission/writeup.md` (`1,376` words <= `1,500` cap); staged clean standalone export in `dist-submission/` (gitignored).
+- **Verified Payload & Checks:** `initial` = `868,977` bytes (`196,053` gzip, under `900,000`); `photo_extra` = `20,989,990` bytes (`9,431,659` gzip, under `21,100,000`). `pytest tests/ -v`: `21 passed`. `node tests/test_app_logic.mjs`: `ALL JS TESTS PASSED`. `python tools/verify_run.py data/review/improve4_fp16`: exited `0`.
+
+**Later local improvement cycle (Dec 18 baseline, retained for history):** The app has a redesigned interface, a simulated care passport, and a selectable balanced sponsor policy. A staged end-to-end risk rerun with text alpha 0.275 produced development AUC 0.69417 and Brier 0.22124 versus 0.69384 and 0.22128 at alpha 0.20. The complete vision run did not pass the promotion gate; the deployed photo artifact remains unchanged. Its JSON was compacted without changing values. The organizer's page also specifies **February 21, 2027** as the entry/team-merger deadline, before the February 28 final submission deadline. Local changes remain unpushed.
+
+**Cleanup state:** disposable review experiments, the partial `full3` photo cache, demo-build intermediates, the redundant data ZIP, test caches, and nonessential planning documents were removed. `data/review/full2` remains the risk-model baseline; `data/review/improve4_fp16` is the selected photo-model evidence run. Completed no-holdout challengers `improve1`–`improve3` are retained as comparison evidence. Raw data remains local and unshared.
+
+**Latest model screen:** 5,000 word/character text features reached grouped development AUC 0.694605 but produced a 1.02 MB risk artifact. 3,000 features reached 0.694422 and 2,500 reached 0.694308, while the 2,000-feature shipped model remains 0.694169 and fits the 900 KB initial-load gate. The larger candidates were discarded; no payload exception was taken.
+
+**Nested photo-risk gate, Dec 20:** Resolved the validation-design concern with a full nested 5x4 GroupKFold by RescuerID. The existing shipped photo head, scored on outer-fold photo shifts with profile-only fallback for listings lacking a first photo, reached AUC 0.70753 vs 0.69296 profile-only (gain +0.01457; paired rescuer-bootstrap 95% CI +0.01026 to +0.01862), AP 0.70036 vs 0.68750, Brier 0.21731 vs 0.22164, and ECE 0.00905 vs 0.01652. The nested learned stack improved in all five outer folds; its overall AUC was 0.70712. The applied gate passed; no model artifact needed changing. This is nested cross-validation on the development cohort, not a fresh independent test. Fundraising goals and sponsor ordering remain profile-only. Evidence: `data/review/nested_photo_risk/final_metrics.json`; scripts: `tools/evaluate_nested_photo_risk.py` and `tools/finalize_nested_photo_risk.py`.
+
+**Training-data scrubbing, Dec 20:** Added `tools/prepare_training_data.py` and built `data/processed/cleaned_v1/` from the local adoption and Pawpularity competition inputs. It checks train/test schemas, IDs, numeric domains, target ranges, label lookup keys, exact duplicates, and all image decodes/hashes; optional missing names/descriptions become empty strings. **28,885/28,885 table rows were valid; 0 rejected.** All **82,696/82,696 JPEGs decoded**, all Pawpularity IDs matched images, and adoption `PhotoAmt` exactly matched available image counts. The 455 zero-image adoption rows also have `PhotoAmt=0`; they are valid no-photo examples and retained. The manifest records exact-image duplicate groups (including 37 across adoption train/test); original data and images remain untouched. The notebook now accepts the cleaned CSVs locally using `PETFINDER_CLEAN_TABLES=data/processed/cleaned_v1`. Full report: `data/processed/cleaned_v1/integrity_report.json`.
+
+**Real + synthetic retraining cycle, Dec 20:** Built `data/training_v2/real/` and `synthetic_quality_v1/` with source and output hashes. Synthetic v1 has 10,240 decoded 224x224 JPEGs (2,048 Pawpularity train sources × clean/blur/occlusion/info-overlay/collage), with 1,640 source groups for training and 408 for held-out synthetic checks. A near-duplicate audit found 25 pairs; the final real evaluation split keeps all these groups together and has zero group crossings. The initial ID-only pair is retained as provisional, not used for the final result.
+
+The corrected real-only four-tip model reached pilot macro AP `0.80753`; the synthetic-augmented fit reached `0.81901` (`+0.01148`) on the same 1,955 real photos. AP deltas were Blur `+0.04083`, Occlusion `+0.00727`, Info `+0.00206`, Collage `-0.00423`; paired near-duplicate source-group bootstrap 95% interval `[-0.00394, +0.02947]`. Synthetic-only condition AP was high (`0.824–0.987`), but real transfer missed the predeclared `+0.02`/CI gate. At threshold `0.5`, synthetic training traded precision for recall on Occlusion and Info; the synthetic 20%/class balance does not match real label prevalence. **Evaluation caveat:** the same real holdout selected the best epoch and supplied the reported AP, and dropout RNG was not reset between paired fits; treat these as pilot figures, not an unbiased final comparison. No confirmation round or promotion; existing app model remains selected. This auxiliary tip experiment does not change Pawpularity RMSE or adoption-risk AUC. Corrected next plan: `docs/RETRAINING_PLAN.md`; full fit metrics: ignored `data/review/synthetic_quality_v1/metrics.json`.
+
+**Full improvement run, Dec 18:** `data/review/improve1` completed all notebook cells except the locked-holdout evaluation (about 1 h 16 min). Against `full2`, development OOF ROC-AUC moved from 0.693840 to 0.694169 (+0.000329) and Brier from 0.22128 to 0.22124; the exported adoption model is byte-identical, so this does not establish a deployable gain. Pawpularity RMSE stayed exactly 18.4134, and the exported ONNX file is byte-identical. The candidate photo-risk head's cross-fitted AUC was 0.704488 versus 0.705159 for the deployed head on the same grouped development predictions (paired rescuer bootstrap difference -0.000671; 95% interval -0.001063 to -0.000284). No challenger artifacts were promoted. The run confirms the current deployment remains the best validated choice in this experiment; targets near AUC 1 and RMSE below 10 are not supported by these data or experiments.
+
+**Post-run verification:** Python suite 21/21, JavaScript logic suite, and the complete browser checks all passed. Browser checks found no CSP violations, third-party requests, or page exceptions; their 6x-slowdown longest task was 107 ms in this run. The staged run intentionally did not score the locked holdout.
+
+**Two additional no-holdout photo challengers:** `improve2` trained the popularity output with direct squared error; RMSE worsened to 18.5076 (+0.0942), with all five folds worse and a paired photo-group bootstrap interval of +0.030 to +0.159. `improve3` used only out-of-fold DINOv2/SigLIP2 teacher targets for popularity while retaining the original real-label mix for the risk head. RMSE reached 18.3821 (-0.0312), but the paired photo-group interval was -0.097 to +0.031, so the gain is not decisive. Its photo-risk head also underperformed the deployed head on the same rescuer-group predictions: AUC 0.704355 versus 0.704972 (paired bootstrap 95% interval for the difference -0.001023 to -0.000262). Neither candidate was promoted. Both complete notebooks ran without errors and omitted the locked-holdout cell.
+
+**File audit and text screens, Dec 18:** `docs/FILE_AUDIT.md` maps each source/configuration/artifact and records bottlenecks. Aggregate data diagnosis found 14,993 adoption listings from 5,595 rescuers, including 3,783 rescuers with one listing; zero-photo listings had 72.4% long stays versus 49.7% overall. A 2,500-feature word/character text head reached development AUC 0.694308, below the +0.005 promotion gate. An ordinal five-class target reached AUC 0.693718. A frozen Apache-2.0 multilingual MiniLM encoder scored text-only AUC 0.538776, and a predeclared 20% blend with the deployed OOF scores reached 0.693113 (paired rescuer-bootstrap gain interval -0.001832 to +0.000409). None was promoted. The extracted-file integrity audit is running separately; it will not print data rows.
+**Extracted-data integrity:** 173,794 local competition files were checked: all 82,696 JPEGs decoded, 91,083 JSON files parsed, and 15 CSVs had consistent row widths. The source ZIP was intentionally removed earlier, so archive-byte equality cannot be established. An exact image-overlap analysis by dataset split follows.
+**Exact image overlap:** adoption train has 1,662 duplicate JPEG copies; adoption test has 211. Pawpularity train and test have no exact internal duplicates, but 80 unique images occur in both adoption train and Pawpularity train, and 37 in adoption train and test. The notebook's look-alike filter is intended to exclude Pawpularity-overlapping adoption images from student training.
+**Photo-risk copy sensitivity:** 111 distinct adoption training images recur across rescuers. In grouped development evaluation, 52 first photos had an exact copy in the other-rescuer training fold. Excluding those rows changed the cross-fitted photo-risk AUC gain from +0.010466 to +0.010364. Exact duplicates therefore do not explain the observed gain; future photo grouping should still include content duplicates.
+**Larger photo student, completed:** isolated MobileNetV3-Large challenger `data/review/improve4` finished successfully. Grouped Pawpularity RMSE improved from 18.41336 to 18.05617 (-0.35720; paired photo-group 95% interval -0.46887 to -0.24499); all five folds improved. Combined photo-risk AUC improved from 0.704305 to 0.709066 (paired rescuer-group gain interval +0.001715 to +0.007557), and Brier fell from 0.218167 to 0.216815. All seven shipped tip types have development precision at least 0.66. ONNX export parity against PyTorch was within 8.58e-06. The FP32 candidate was then compressed to FP16, passed browser parity and payload gates, and was promoted in `improve4_fp16` as documented above.
+**Donor phone flow:** the five milestone pledge controls now use individual expandable sections, with the first open by default. This reduces repeated form clutter in the long donor view. A browser assertion checks that all five sections exist and only one starts expanded; the refreshed demo is being rendered from new captures.
+
+**Recommended next modeling stage:** keep the existing app models. Three full challengers did not establish a stable deployment gain. Do not optimize the locked holdout or tune toward an unsupported target. If another research cycle is warranted, test one independently sourced, freely public pretrained text encoder or vision teacher under grouped cross-validation; first confirm licenses, Kaggle internet/runtime availability, and that the artifact can be served within the app budget. Require a consistent grouped-fold gain and an app-compatible export before promotion. The DINOv2/SigLIP2 teacher scored 17.259 RMSE and an offline stacked teacher ensemble scored about 17.20; neither is the shipped browser model.
+
+**Synthetic quality nested evaluation (2026-12-20):** corrected the earlier validation leak by selecting epochs only on inner grouped validation and scoring outer groups once. Three-fold OOF macro AP was 0.77484 real-only, 0.76813 broad synthetic at weight 0.05 (delta -0.00671; group-bootstrap 95% CI [-0.01929, +0.00588]), and 0.74558 Blur-only at weight 0.20 (delta -0.02926; CI [-0.04101, -0.01756]). Broad augmentation reduced Blur AP by 0.03230; Blur-only reduced it by 0.13285. Neither passes the prespecified gate. The nine-fit report, lineage, OOF predictions, checkpoints, and initial weights are under `data/review/synthetic_quality_v2_nested/`. Decision: no-go; current app model remains unchanged. See `docs/RETRAINING_PLAN.md` for fold deltas and limitations.
+
+**Real-tip label and preprocessing follow-up (2026-12-20):** audited 9,912 rows: all target values and ID joins are valid; Blur is 7.04% positive (698 rows), and 25 near-duplicate pairs contain no Blur disagreement. Annotator confidence/adjudication is unavailable, so label noise is unresolved, not proven. A matched exploratory ImageNet-transform ablation scored macro AP 0.76054 versus 0.77484 for the prior raw-input control (delta -0.01430); it does not support normalization as a fix and is not an independent confirmation because the same outer rows were previously inspected. Reports: `data/review/synthetic_quality_v2_nested/label_audit.json` and `data/review/photo_tip_preprocess_v1/metrics.json`. Keep the app model unchanged; next credible step is new blinded/adjudicated real-photo labels with an untouched group-held-out confirmation set.
+
+**External label-source audit (2026-12-20):** acquired only VizWiz public annotation metadata (no photos) for feasibility analysis. The 8,900-image CC BY 4.0 classification subset contains 0 domestic dog/cat categories; its 14 felid images map to lion/tiger categories. The separately published quality-vote CSV has 0 filename overlap with those classification images, and its own quality-issues page has no visible specific license. `tools/audit_vizwiz_pet_subset.py` reports zero eligible external pet rows and zero invalid category references. Therefore no VizWiz rows were joined into training. `tools/verify_training_v2.py` passed: 9,912 real rows, 9,912 group rows, all 10,240 synthetic image hashes and decodes verified, zero groups crossing partitions. The latest training evidence remains the nested group-held-out experiment above: real-only 0.77484 macro AP; broad synthetic 0.76813; Blur-only 0.74558; no augmentation promotion. Oxford test photos remain untouched and reserved for fresh human labels.
+
+**Full-data research candidate (2026-12-20):** after verifying the current corpora and excluding ineligible external sources, `tools/train_full_real_tip_candidate.py` fit a real-only MobileNetV3-Large 4-tip candidate on all 9,912 real rows for 3 epochs (median best epoch from the nested real-only folds: 5, 3, 2). Checkpoint and provenance are under `data/review/full_real_tip_candidate_v1/`; checkpoint is 17,022,647 B, SHA-256 `96080fba6f51b5aa205417a32878dba64227013634ba8a85bcd5f2351f2845ae`. No in-sample score is claimed. Candidate remains research-only; app model is unchanged pending fresh human-labeled independent evaluation.
+
+**Alternative dataset research (2026-12-20):** searched Hugging Face, Kaggle, and primary dataset sources for real pet images plus Blur/Occlusion/Info/Collage quality labels. No alternative matched the current Pawpularity labels and domain with independent human labels and clear use rights. The closest HF cat corpus (nano-catana; 58,114 rows) uses Qwen/Mistral-generated labels, has only 171 “too blurry” and 227 “occluded” examples, and unresolved mixed image rights. Oxford-derived HF cleaning variants have automated issues and duplicate the reserved Oxford source. VetXRay has expert consensus quality labels but is radiographs with clinical quality criteria. LIVE In the Wild has strong human MOS but no pet-specific labels. Full assessment: `docs/ALTERNATIVE_PET_QUALITY_DATASETS_RESEARCH.md`.
+
+**CC0 generic blur auxiliary experiment (2026-12-20):** downloaded Kaggle `kwentar/blur-dataset` (Kaggle metadata says CC0-1.0). Scrubbed 1,050 source images / 350 scene triplets: all decode, no malformed triplets or exact duplicate hashes. Excluded the second scaled copy (another 1,050 files). Split by scene: 232 fit groups, 58 validation groups, 60 test groups. Trained MobileNetV3-Small; best epoch 2. Held-out generic test AP 0.98352, ROC-AUC 0.96674; validation-selected threshold 0.93359 yielded accuracy 0.89444, precision 0.90400, recall 0.94167 and F1 0.92245. Zero-shot transfer to existing Paw Blur labels scored AP 0.12735, ROC-AUC 0.70265, precision 0.07599 / recall 0.97564 at that threshold. This is weak cross-domain transfer and not a fresh independent pet evaluation. Do not merge into the selected pet model. Audit/manifest: `data/external/kwentar_blur_v1/processed_v1/`; checkpoint/evaluation: `data/review/external_blur_transfer_v1/`; scripts: `tools/prepare_kaggle_blur_external.py`, `tools/train_external_blur_transfer.py`, `tools/evaluate_external_blur_thresholds.py`.
+
+**Independent real-photo acquisition (2026-12-20):** researched public quality and pet-photo sources; acquired the Oxford-IIIT Pet dataset under its stated CC BY-SA 4.0 terms (data remain in ignored `data/external/`). All 7,390 JPGs decode; 7,349 match the official annotation list, with 41 unlisted extras excluded. Its official test split has 3,669 photos, zero exact or `>0.97` sampled-thumbnail matches against Pawpularity training photos, and 7 within-test near-duplicate pairs; two blinded CSV templates cover one image per group (3,662 groups). This dataset has breed labels, not quality labels. Human retake-tip labels are still outstanding, so no new model was trained and no held-out result is claimed. Source/license review and the annotation protocol are in `docs/INDEPENDENT_PHOTO_LABEL_RESEARCH.md`.
+
+**Fresh-label study packet (2026-12-21):** created `data/review/tip_label_study_v1/`. It reserves 854 near-duplicate groups / 859 images as a blinded human-label holdout, and keeps 9,053 other rows available for future training. The local workbench provides randomized alias order, four-label Yes/No/Unclear controls, confidence, notes, and separate rater CSV exports. The legacy label and identity key is isolated under `internal_do_not_share/`; source photos are not copied. Sampling weights and label instructions are documented. No independent labels exist yet, so this packet is not new ground truth and no next model has been trained. See `docs/TIP_LABEL_STUDY.md`.
 
 Entry for [PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good). Deadline: February 28, 2027, 11:59 PM UTC.
 
-**In short:** the models, the app, the tests and the writeup draft are done, and the code is on GitHub. The live site, the Kaggle notebook, the images, the video and the submission are not done.
+**In short:** the models, app, hardening fixes, tests, writeup draft, screenshots, cover image and demo video are local. The worktree has uncommitted changes on branch `rebuild` at `0f37d6f`; nothing is pushed. Cloudflare Pages, the Kaggle notebook run, the YouTube upload and the submission are not done.
 
 ## Done
 
@@ -10,39 +172,65 @@ Entry for [PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfi
 |---|---|
 | Rules | Read from the official Kaggle pages and summarised in `docs/RULES_VERIFIED.md` |
 | Data | Competition data downloaded. It stays on the local PC and is not in the repository |
-| Fixes | Browser and notebook now compute the same inputs. Form inputs, pledge limits and stale results fixed |
-| Models | Both trained on the competition data and exported for the browser |
-| App | Rescuer, donor and sponsor views, a shared sponsor pool, editable care costs, keyboard and contrast checks |
-| Runtime | Stable `onnxruntime-web` 1.31.1 |
-| Tests | 11 Python tests, the JavaScript tests and the headless Chrome check passed on the last run |
-| Documents | Writeup tightened for link headroom, care cost sources recorded, `DEMO_SCRIPT.md` and Pages workflow added |
-| Repository | Public: <https://github.com/rishi12102005/petfinder-ai-fur-raiser-> (SHA-256 object format) |
+| Models | Both trained on the competition data and exported for the browser. A second full notebook run, which added only safety checks, reproduced every figure exactly |
+| App | Rescuer, donor, sponsor and cost/ROI views, model-attributed drivers, `#pet=` deep-link, `"Your Pet"` in pool, editable care costs, keyboard and contrast checks |
+| Hardening | 22 failure modes found after the rebuild: 18 fixed, 4 partly fixed. The retained handoff summarizes the remaining risks |
+| Validation/deploy workflow | Tests run before an optional manual Cloudflare Pages Direct Upload. The code is cloned with plain `git`, because `actions/checkout` cannot fetch this repository's SHA-256 commits. Actions are pinned to commit IDs. Cloudflare credentials are not configured locally |
+| Runtime | Stable `onnxruntime-web` 1.31.1, run in a background worker |
+| Tests | 21 Python tests (`pytest`), JavaScript unit tests (`test_app_logic.mjs`) and 113 headless Chrome checks (`browser_check.mjs --real`, three runs in a row) passed |
+| Media | 7 screenshots and a 152 s narrated video in `submission/media/`, recaptured after the hardening changes |
+| Documents | Writeup, `README.md`, `HANDOFF.md`, and the retained competition reference updated |
+| Repository | Public: <https://github.com/rishi12102005/petfinder-ai-fur-raiser-> (SHA-256 object format). It still holds the older version |
+
+### Hardening fixes in the app
+
+- The risk model and the photo settings load separately, with a retry button. Model files are revalidated, and mismatched photo files show "Reload the page" instead of `NaN%`.
+- The photo check asks before its 21.0 MB download, then shows progress and a cancel button. It runs in a background worker, refuses blank pictures and photos over 50 megapixels, and warns about pictures unlike the training pets.
+- The estimate is rounded ("about 86%"). Notes appear for weaker groups (no photo, Chinese text, Malay words).
+- A plan is flagged for a person's review when photo and video counts move the estimate by over 10 points, or the goal exceeds RM 2,500.
+- Age takes months or years. Adding a photo raises a photo count of 0 to 1. Unrecognised descriptions get a warning.
+- Campaign links carry a version, old links open, a second link in the same tab loads, shared campaigns are marked unverified, and phone numbers, e-mail and web addresses are hidden.
+- The form is saved on the device as a draft, with a clear button. The photo is never stored.
+- A content security policy and a fallback for browsers without WebAssembly SIMD. Malay labels were added then and later removed; the app is English only.
 
 ## Measured results
 
 | Measure | Result | Compared with |
 |---|---|---|
-| Long-stay risk, ROC-AUC | 0.698 (ECE 0.008) | 0.678 for logistic regression |
-| Photo popularity, RMSE (lower is better) | 18.94 (Spearman 0.377) | 20.59 for guessing the average |
-| Funded pets that really stayed long (pool covers 10%) | 81.6% | 49.7% at random |
-| Browser against Python, 30 real photos | 0.03 points out of 100 at most | |
+| Long-stay risk, ROC-AUC, development folds | 0.694 (calibration error 0.011) | 0.674 for logistic regression |
+| Same, on rescuers locked away | 0.707 (calibration error 0.036), identical on the second run | |
+| Gain from adding the photo, locked rescuers | +0.012 (95% interval +0.003 to +0.021) | |
+| Long waits fully covered by the food budget, locked rescuers | 54.3% | 34.7% for the earlier rule, at 1% less money |
+| Photo popularity, RMSE (lower is better) | 17.95 (Spearman 0.450), 5 shown tips at least 0.80 precision | 20.59 for guessing the average |
+| Funded pets that really stayed long (pool covers 10%) | 81.5% | 49.8% at random |
+| Browser against Python, photo score | 0.0037 points out of 100 max gap on synthetic photos, 0.017 on 30 real photos | |
+| Model without photo and video counts | ROC-AUC 0.686, 0.008 lower | Not shipped: the limit was 0.005 |
+| Unusual-picture check | Flags 1% of held-out pet photos by design; 83% of generated non-pet pictures across the five validation networks, about half for the shipped one | Below the 95% needed to refuse photos, so it only warns |
+| Main-thread freeze during a photo check, 6x CPU slowdown | Longest task 107 ms in the latest browser run | |
+| Payload | First load 1,176,500 bytes (342,126 gzip); optional photo extra 20,989,990 bytes (9,431,707 gzip) | Limits 1,200,000 (raised from 900,000) and 21,100,000 |
 
 The photo score is a weak signal. All payments and sponsor money are simulated.
 
 ## Remaining
 
-1. Publish `app/` with GitHub Pages and run `node tests/browser_check.mjs --base-url <address>` against it.
-2. Publish the notebook on Kaggle with GPU and internet on, and confirm it runs end to end.
-3. Take screenshots and make a cover image.
-4. Record a video of 3 minutes or less and upload it to YouTube.
-5. Add the live site, repository, notebook and video links to `submission/writeup.md`.
-6. Submit the writeup on Kaggle.
+1. Review, commit and publish the local changes to the public repository.
+2. Create Cloudflare Pages project `ai-fur-raiser`, configure the Cloudflare API token and account ID in GitHub secrets, then dispatch the validated direct-upload workflow. Avoid GitHub Pages for this fundraising-oriented site.
+3. Run the public Kaggle notebook end to end with GPU and internet; the source no longer scores the previously viewed group.
+4. Upload the refreshed demo video, add all working public URLs to the writeup, and submit the Kaggle Writeup.
+5. Run a consented usability study with rescuers and donors. Until then, do not claim real-user validation or actual conversion.
 
 ## Open points
 
-- `requirements.txt` has not been installed into a clean environment.
-- Food, minor injury and serious condition costs are assumptions. The other costs come from low-cost or single-clinic prices.
-- The revenue scenarios in the writeup are chosen figures with no data behind them.
-- The writeup is at about 1,420 of 1,500 words, so there is little room for links.
+- `requirements.txt` has not been installed into a clean environment. Only the data-free test packages were installed in a fresh environment.
+- The validation workflow has not run on GitHub yet. Cloudflare Pages, Kaggle and YouTube need account setup. Chrome runs with `--no-sandbox` in CI only.
+- Only headless Chrome on Windows was tested. Firefox, Safari and a real phone were not.
+- Minor injury and serious condition costs are assumptions. Food and the other costs are sourced, but from a few pages.
+- The revenue scenarios are chosen figures. The one benchmark cited is not Malaysian.
+- The notebook needs about 75 minutes on an RTX 5050 laptop GPU, 10 GB of free disk and internet access. It has not been run on Kaggle.
+- The locked holdout has now been scored twice. It must not guide further model choices.
+- The writeup is within 1,500 words; its cost-source links and host estimate were updated.
+- The app is English only.
+- The unusual-picture check only warns. A generated receipt passed it.
+- Shared donation totals, verified rescuers and real payments need a server (phase 4 of the hardening plan).
 - The page has not been tested with real rescuers or donors.
 - Older tools may not be able to clone a SHA-256 repository.
