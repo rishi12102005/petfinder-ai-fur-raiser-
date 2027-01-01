@@ -1,16 +1,18 @@
 # Publishing kit
 
-Nothing here has been published. Each step needs the owner. Deadline: February 28, 2027, 11:59 PM UTC.
+Deadline: February 28, 2027, 11:59 PM UTC. Organizer entry and team-merge cutoff: February 21, 2027.
 
-Prepared folders (local only, not in git) are in `data/review/deploy/`:
+Status on January 1, 2027:
 
-| Folder | What it is |
+| Item | Status |
 |---|---|
-| `pages/` | The website, ready to upload |
-| `kaggle/` | The notebook and its settings file |
-| `github/` | A clean copy of the project, without data or the old video |
+| GitHub `rebuild` branch | Pushed. `main` is unchanged |
+| Kaggle notebook | Ran to completion (version 3). Still private |
+| Website | Not deployed |
+| Video | Not made |
+| Writeup | Not submitted. Four links pending |
 
-They are copies made on January 1, 2027. After any later change, copy `app/` and the notebook again.
+The website folder is `data/review/deploy/pages/` (local only, not in git). It is a copy of `app/`. After any later change to `app/`, copy it again. The `github/` folder beside it is out of date, so do not use it.
 
 ## 1. Website (Cloudflare Pages)
 
@@ -25,23 +27,21 @@ Then check the live address: `node tests/browser_check.mjs --base-url <address>`
 
 ## 2. GitHub
 
-The existing repository uses SHA-256 objects.
+The repository uses SHA-256 objects.
 
-1. Read `github/HANDOFF.md`, `github/PROGRESS.md` and `github/docs/` and remove any working note you do not want public. Some scripts contain the path `D:/petfinder-ai-fur-good`; no user name, email or key was found.
-2. Clone the repository into an empty folder and create a branch from `main`.
-3. Remove the tracked files there, copy in everything from `github/`, and commit.
-4. Push the branch and open a pull request into `main`. Do not force-push.
+1. On the `rebuild` branch, read `HANDOFF.md`, `PROGRESS.md` and `docs/`. They are already public there. Remove any working note you do not want in `main`.
+2. Open a pull request from `rebuild` into `main` and merge it. Do not force-push.
+3. Do not push the local `rebuild` branch. Its history holds a copy of a competition page that must stay local.
 
 ## 3. Kaggle notebook
 
-1. In `kaggle/kernel-metadata.json`, replace `YOUR_KAGGLE_USERNAME`.
-2. Accept the rules of both PetFinder competitions in your Kaggle account, or the data will not attach.
-3. Run `kaggle kernels push -p data/review/deploy/kaggle` (or upload the notebook on the website). GPU and internet on.
-4. Keep it private until a full run finishes, then make it public. It has not yet been run on Kaggle.
+The private notebook is `rishirajasekhar/ai-fur-raiser-model`. Open it on Kaggle, check that version 3 shows as complete, and set its visibility to public.
+
+Its scores match the local ones (ROC-AUC 0.6942 profile only, 0.7188 with photo). Calibration error is 0.0114 against 0.0111 locally. The writeup's 0.011 covers both.
 
 ## 4. Video
 
-Follow `VIDEO_SCRIPT_V2.md`. The old `media/walkthrough.mp4` and screenshots show an earlier version of the app, so do not use them.
+Follow `VIDEO_PROMPT.md` (prompt, shot list and script) or `VIDEO_SCRIPT_V2.md`. Keep it under 3 minutes. The old `media/walkthrough.mp4` and screenshots show an earlier version of the app, so do not use them.
 
 ## 5. Writeup and submission
 
