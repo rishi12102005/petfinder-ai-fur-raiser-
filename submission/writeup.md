@@ -148,6 +148,6 @@ We trained the task-specific models on historical PetFinder.my labels using pret
 Code is MIT (`LICENSE`), docs are CC BY 4.0 (`LICENSE-DOCS`). Claude Code, Google Antigravity and OpenAI Codex helped draft code, audits and tests. Run `python tools/verify_run.py data/review/pe_run` to check the saved development predictions locally.
 
 - **GitHub repository:** link pending ([earlier repo](https://github.com/rishi12102005/petfinder-ai-fur-raiser-)).
-- **Cloudflare Pages demo:** link pending.
+- **Cloudflare Pages demo:** https://ai-fur-raiser.pages.dev
 - **Public Kaggle Notebook:** link pending ([source](../notebooks/petfinder_fundraising_model.ipynb)).
 - **YouTube video:** link pending (`submission/media/walkthrough.mp4`).

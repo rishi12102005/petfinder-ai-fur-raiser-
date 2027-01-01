@@ -4,7 +4,14 @@ Record the screen clips yourself first (list below), then paste everything under
 
 ## Clips to record (real site, 1920 x 1080, browser zoom 100%)
 
-Answer **Yes** to the graphics question. Press **a clear picture** once beforehand so the photo check is already downloaded.
+Answer **Yes** to the graphics question. Press **a clear picture** once beforehand, press **Download and check**, and wait for the rating, so the photo check is already downloaded. Record in the same browser without clearing its data.
+
+**Recording settings**
+
+- Record the screen with a screen recorder such as OBS at a constant 30 fps, 1920 x 1080. Do not stitch screenshots together, and do not change the frame rate afterwards.
+- Turn on the browser's hardware acceleration, plug in the computer, and close other heavy programs.
+- Move the mouse and scroll slowly and evenly. Play each clip back and re-record it if the pet or the scrolling stutters.
+- Keep something happening. Trim any stretch where nothing moves for more than 3 seconds.
 
 | Clip | What to do |
 |---|---|
@@ -13,7 +20,7 @@ Answer **Yes** to the graphics question. Press **a clear picture** once beforeha
 | C3 | Scroll through **Care plan & your gift**, press **Give (practice)** on food |
 | C4 | **Follow the money**, **Reviewer: approve**, **Add a sample receipt** |
 | C5 | **Send this to someone**: show the share buttons and campaign code |
-| C6 | **For rescuers**: new blank pet, fill a few fields, **a clear picture**, **4. Calculate care plan**, show the reasons |
+| C6 | **For rescuers**: new blank pet, fill a few fields, **a clear picture**, wait until **Photo popularity** shows a rating (not "Scoring..."), press **4. Calculate care plan**, wait until **Care goal** shows an amount, then rest on the amount and on **Why this number?** for 3 seconds each |
 | C7 | **For sponsors**: change **Who goes first**, open **How we tested these choices** |
 | C8 | **Running costs**: move the sliders, show the browser and server comparison |
 | C9 | Start page at phone width |
@@ -52,6 +59,14 @@ HOW TO BUILD IT
 - You may add: a calm narration voice, burned-in English subtitles matching the narration, short plain
   captions, simple highlights or zooms that point at what is being said, and quiet licence-cleared music
   under the voice.
+- LAYOUT: never cover the product with text. In every product scene, scale the recording to 1707 x 960,
+  centre it at the top, and put subtitles only in the 120 pixel solid band below it. Short captions and
+  clip labels go in that band too.
+- SMOOTHNESS: export at a constant 30 fps. Do not drop, duplicate or interpolate frames to change speed.
+  No product shot may sit still for more than 3 seconds: trim it, or zoom slowly on what is being said.
+- RESCUER SCENE (C6): the shot must end with a care goal amount, a photo popularity rating and the
+  reasons visible. If the clip shows a dash or "Scoring...", stop and ask for a new clip.
+- Do not export while any [BRACKETED] placeholder is left. Stop and ask for the missing value.
 - Title and end cards: plain text on a solid background.
 - No photos from PetFinder.my or its datasets. No PetFinder.my branding presented as endorsement.
 - Do not add claims, figures or results that are not in the script below. Read the script exactly.
@@ -74,10 +89,13 @@ what it covers.
 
 0:54 | C6 | A rescuer fills in a short form and gets a priced care plan. The photo check runs on their own
 device, so the picture is never uploaded.
+(The finished care goal must be on screen when the words "priced care plan" are spoken.)
 
 1:06 | caption card over C6 | The risk model learned from 14,993 past listings. It was always tested on
 rescuers it had not seen. It scores 0.694 on ROC-AUC, against 0.674 for logistic regression and about
 0.5 for guessing. Its calibration error is about 0.01. Adding the photo raises the score to 0.719.
+(Do not hold a still chart. Bring in one bar at a time, each as its number is spoken, on a plain
+background.)
 
 1:29 | C7 | Sponsors decide who goes first. Of the ten percent rated most at risk in past data, 81.5
 percent had waited over a month, against 57 percent when choosing the oldest first. Funding the highest
@@ -96,17 +114,21 @@ has tried it. The model misses most long waits among solo kittens, and it is unt
 2:33 | C9 | Next: a server to verify rescuers and receipts, real payments, and a test with real users.
 
 2:42 | end card | AI Fur-Raiser. One link from a care need to a receipt.
-End card text: live site: [ADDRESS] | code: github.com/rishi12102005/petfinder-ai-fur-raiser- |
-notebook: [KAGGLE LINK] | All pets are fictional. No real money moves. Narration: synthetic voice.
+End card text: live site: ai-fur-raiser.pages.dev | code: github.com/rishi12102005/petfinder-ai-fur-raiser- |
+notebook: kaggle.com/code/rishirajasekhar/ai-fur-raiser-model | All pets are fictional. No real money moves. Narration: synthetic voice.
 
 CHECK BEFORE EXPORTING
 Length under 2:58. Every number matches the script. Every product shot comes from C1 to C9.
-Text readable on a phone. Subtitles match the voice. Export 1080p MP4.
+Text readable on a phone. Subtitles match the voice. No subtitle or label covers the product.
+The rescuer scene shows the amount, the rating and the reasons. No still shot longer than 3 seconds.
+No square brackets anywhere on screen. Constant 30 fps. Export 1080p MP4.
 ```
 
 ## Before you upload
 
-- Fill in `[ADDRESS]` and `[KAGGLE LINK]`. Publish the site, merge the code and make the notebook public first, so the links work.
+- Publish the site, merge the code and make the notebook public first, so the links work. The live site is https://ai-fur-raiser.pages.dev.
+- Open both links in a private window to check them.
+- Watch the whole export once with sound: check smoothness, voice, and that subtitles match.
 - If you use your own voice, remove "Narration: synthetic voice".
 - If you test with people first, replace the sentence "No real rescuer or donor has tried it" with exactly what happened.
 - Use a voice, music and tool whose licence allows public, commercial use without a watermark.
