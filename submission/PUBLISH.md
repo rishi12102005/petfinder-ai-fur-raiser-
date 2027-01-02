@@ -9,7 +9,7 @@ Status on January 2, 2027:
 | Website | Live at https://rumahward.pages.dev |
 | Kaggle notebook | `rumahward-model` ran to completion. Private until you publish it or the deadline passes |
 | Video | `media/walkthrough.mp4`, 4K at 60 fps, 2 min 21 s, synthetic voice; local file, too large for git. Not uploaded |
-| GitHub | Code on `rebuild`; merge into `main` |
+| GitHub | Merged into `main`. The browser test fails on GitHub’s machine; it passes locally |
 | Writeup | Not submitted. YouTube link pending |
 | User test | Not run (`docs/USER_TEST.md`) |
 

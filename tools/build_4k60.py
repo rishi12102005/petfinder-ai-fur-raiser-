@@ -167,7 +167,7 @@ def main() -> None:
             clip = CLIPS / f"{name}.mp4"
             if not clip.exists():
                 raise FileNotFoundError(clip)
-            base.ffmpeg("-i", str(clip), "-i", str(mp3),
+            base.ffmpeg("-filter_threads", "2", "-threads", "2", "-i", str(clip), "-i", str(mp3),  # low memory use
                         "-vf", "pad=3840:2160:(ow-iw)/2:0:color=0x051D1A," + band(ass),
                         "-af", LOUD, "-t", f"{dur:.2f}", *VIDEO_ARGS, *AUDIO_ARGS, str(part))
         parts.append(part)
