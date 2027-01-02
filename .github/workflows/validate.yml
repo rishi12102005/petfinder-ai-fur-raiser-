@@ -43,7 +43,7 @@ jobs:
           python-version: "3.14"
       - name: Install test packages
         # These checks need no competition dataset or GPU.
-        run: pip install lightgbm==4.7.0 scikit-learn==1.9.1 numpy==2.5.4 pandas==3.0.6 pillow==13.0.0 scipy==1.18.1 onnx==1.23.2 onnxruntime==1.27.0 pytest==9.1.1
+        run: pip install lightgbm==4.7.0 scikit-learn==1.9.1 numpy==2.5.4 pandas==3.0.6 pillow==13.0.0 scipy==1.18.1 onnx==1.23.2 onnxruntime==1.27.0 pytest==9.1.1 nbformat==5.10.4
       - name: App logic
         run: node tests/test_app_logic.mjs && node --test tests/test_trust.mjs
       - name: Model and notebook checks
