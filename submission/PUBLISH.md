@@ -2,17 +2,16 @@
 
 Deadline: February 28, 2027, 11:59 PM UTC. Organizer entry and team-merge cutoff: February 21, 2027.
 
-Status on January 1, 2027:
+Status on January 2, 2027:
 
 | Item | Status |
 |---|---|
-| GitHub `rebuild` branch | Pushed. `main` is unchanged |
-| Kaggle notebook | Ran to completion (version 3). Still private |
-| Website | Not deployed |
-| Video | Not made |
-| Writeup | Not submitted. Four links pending |
-
-The website folder is `data/review/deploy/pages/` (local only, not in git). It is a copy of `app/`. After any later change to `app/`, copy it again. The `github/` folder beside it is out of date, so do not use it.
+| Website | Live at https://rumahward.pages.dev |
+| Kaggle notebook | `rumahward-model` ran to completion. Private until you publish it or the deadline passes |
+| Video | `media/walkthrough.mp4`, 4K at 60 fps, 2 min 21 s, synthetic voice; local file, too large for git. Not uploaded |
+| GitHub | Code on `rebuild`; merge into `main` |
+| Writeup | Not submitted. YouTube link pending |
+| User test | Not run (`docs/USER_TEST.md`) |
 
 ## 1. Website (Cloudflare Pages)
 
@@ -20,7 +19,7 @@ Either drag the `pages/` folder into Cloudflare's dashboard (Workers & Pages, cr
 
 ```
 npx wrangler@4.176.0 login
-npx wrangler@4.176.0 pages deploy data/review/deploy/pages --project-name=ai-fur-raiser --branch=main
+npx wrangler@4.176.0 pages deploy data/review/deploy/pages --project-name=rumahward --branch=main
 ```
 
 Then check the live address: `node tests/browser_check.mjs --base-url <address>`, and open it on a real phone.
@@ -35,9 +34,9 @@ The repository uses SHA-256 objects.
 
 ## 3. Kaggle notebook
 
-The private notebook is `rishirajasekhar/ai-fur-raiser-model`. Open it on Kaggle, check that version 3 shows as complete, and set its visibility to public.
+The private notebook is `rishirajasekhar/rumahward-model`. Open it on Kaggle, check that the latest version shows as complete, and set its visibility to public.
 
-Its scores match the local ones (ROC-AUC 0.6942 profile only, 0.7188 with photo). Calibration error is 0.0114 against 0.0111 locally. The writeup's 0.011 covers both.
+Its scores match the local ones (ROC-AUC 0.6942 profile only, 0.7188 with photo). Calibration error is 0.0114 against 0.0111 locally and 0.0081 against 0.0077 with the photo. The writeup's 0.011 covers both.
 
 ## 4. Video
 

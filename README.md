@@ -61,6 +61,6 @@ AI coding and research assistants (including Claude Code and Google Antigravity)
    The validation workflow (`.github/workflows/validate.yml`) runs these checks without the competition dataset. It clones with plain `git`, because `actions/checkout` cannot fetch this repository's SHA-256 commits.
 4. For a local preview, run `python -m http.server 8080 --directory app`. If preparing a static competition judge demo after finalization, use Cloudflare Pages **Direct Upload**; no site is currently deployed. Its Git integration cannot clone this repository's SHA-256 object format. Create a Pages project named `ai-fur-raiser` with production branch `main`, then run:
    ```powershell
-   npx wrangler@4.176.0 pages deploy .\app --project-name=ai-fur-raiser --branch=main
+   npx wrangler@4.176.0 pages deploy .\app --project-name=rumahward --branch=main
    ```
    Authenticate with `npx wrangler@4.176.0 login` first. The GitHub workflow can deploy after tests pass when manually dispatched with `deploy=true`, after `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are configured as repository secrets. Avoid GitHub Pages for this fundraising-oriented demo: its free-hosting rules exclude sites principally directed at facilitating financial transactions ([GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)). Cloudflare's [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) supports CLI uploads.

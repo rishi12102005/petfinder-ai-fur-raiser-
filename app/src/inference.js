@@ -1,5 +1,5 @@
 /**
- * Client-side ML inference engine for PetFinder.my AI Fur-Raiser.
+ * Client-side ML inference engine for PetFinder.my Rumahward.
  * Runs LightGBM JSON trees, sklearn-compatible TF-IDF, and photo preprocessing
  * directly in the browser ($0.00 server inference cost).
  */

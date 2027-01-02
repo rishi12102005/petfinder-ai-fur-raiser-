@@ -74,6 +74,9 @@ a { color: var(--accent); }
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1.5px solid var(--border); box-shadow: 0 8px 28px -16px #0f302626; }
 .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 72px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: var(--s1) 0; border: 0; background: none; cursor: pointer; font: 700 1.15rem var(--display); letter-spacing: -0.04em; color: var(--text); white-space: nowrap; }
+.brand > span { line-height: 1.15; text-align: left; }
+.brand small { display: block; font: 500 0.66rem/1.2 var(--body, inherit); letter-spacing: 0; color: var(--accent); }
+@media (min-width: 681px) and (max-width: 980px) { .brand small { display: none; } }
 .brand svg { padding: 5px; border-radius: 12px; background: var(--tint); color: var(--accent); transform: rotate(-10deg); }
 .view-nav { display: flex; gap: 4px; }
 .view-nav button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: var(--pill); background: none; cursor: pointer; font: 700 0.94rem var(--body); color: var(--muted); white-space: nowrap; }

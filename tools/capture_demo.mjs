@@ -200,7 +200,7 @@ export async function captureDemo({cmd, evaluate, click, wait, reloadAt, base, s
   await evaluate(`
     const logo = document.querySelector('.sprite').outerHTML + document.querySelector('.brand svg').outerHTML;
     document.body.innerHTML = '<section class="cover"><div class="story"><div class="mark">' + logo +
-      ' AI Fur-Raiser</div><h1>Fund care<br>while they<br><em>wait.</em></h1><p>One pet. One shared pool.<br>See where each ringgit goes.</p>' +
+      ' Rumahward</div><h1>Care for<br>the way<br><em>home.</em></h1><p>One pet. One shared pool.<br>See where each ringgit goes.</p>' +
       '<div class="tag">PETFINDER.MY &nbsp; / &nbsp; AI FUR GOOD</div></div><img src="${portrait}" alt=""></section>';
     // The page's content security policy blocks inline <style> elements, so use a constructed sheet.
     const style = new CSSStyleSheet();

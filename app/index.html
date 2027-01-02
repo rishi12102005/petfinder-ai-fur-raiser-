@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer" />
 <meta name="description" content="Hackathon demo: estimate a rescued pet's chance of a long wait, plan care milestones and simulate pledges. Runs in the browser. No real payments." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23054d3f'/%3E%3Cpath d='M32 51C10 39 23 25 32 34C41 25 54 39 32 51Z' fill='%23f5b895'/%3E%3C/svg%3E" />
-<title>AI Fur-Raiser</title>
+<title>Rumahward: care for the way home</title>
 <link rel="preload" href="./models/adoption_risk_model.json" as="fetch" crossorigin="anonymous" />
 <link rel="preload" href="./models/labels.json" as="fetch" crossorigin="anonymous" />
 <script src="./src/theme.js"></script>
@@ -32,7 +32,7 @@
 <div class="container topbar-inner">
 <button type="button" class="brand" data-go="home">
 <svg aria-hidden="true" width="34" height="34"><use href="#i-paw"/></svg>
-<span>AI Fur-Raiser</span>
+<span>Rumahward<small>Care for the way home.</small></span>
 </button>
 <nav class="view-nav" id="view-nav" aria-label="Views">
 <button type="button" data-view="home" aria-pressed="true"><span class="long">Start</span><span class="short">Start</span></button>
@@ -174,7 +174,7 @@
 <label class="full-span">Their story
 <textarea name="Description" rows="3" maxlength="10000">Senior rescued dog with a chronic leg injury. Needs veterinary care and long-term food support.</textarea>
 </label>
-<label id="photo-dropzone" class="full-span dropzone">Add a photo if you like. It stays on this device. JPEG, PNG or WebP, up to 10 MB.
+<label id="photo-dropzone" class="full-span dropzone">Add a photo if you like; the care plan works without one. It stays on this device. JPEG, PNG or WebP, up to 10 MB.
 <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" disabled />
 </label>
 <p class="sample-row full-span">No photo to hand? Try a sample:
@@ -621,7 +621,7 @@ Match up to 50% from the sponsor pool
 <p id="flow-note" class="muted" role="status"></p>
 <h3>What does this leave out?</h3>
 <p class="muted">We assume each donor gives once, and the share who give and the amount are guesses. For scale, 1.6% of visitors to nonprofits surveyed in <a href="https://mrbenchmarks.com/website-performance/" rel="noopener">M+R Benchmarks 2026</a> gave. That survey is not about Malaysia, and a new page may do far worse. We left out matching, tax on fees, the RM 1.25 bank fee per payout, checking receipts, staff time, refunds and the payment system itself. This demo has raised RM 0.</p>
-<p class="muted">We plan to host the demo on Cloudflare Pages Free, which covers this kind of traffic within fair-use limits, with files up to 25 MiB (the photo model is split into parts under 24 MiB each). It isn’t online yet, and it takes no real donations.</p>
+<p class="muted">The demo is hosted on Cloudflare Pages Free, which covers this kind of traffic within fair-use limits, with files up to 25 MiB (the photo model is split into parts under 24 MiB each). It takes no real donations.</p>
 </div>
 </section>
 </main>

@@ -2,13 +2,13 @@
 
 Record the screen clips yourself first (list below), then paste everything under "Prompt" into your video tool with the clips attached. A video generator cannot operate the website, and invented screens would misrepresent it.
 
-## Clips to record (real site, 1920 x 1080, browser zoom 100%)
+## Clips to record (real site, 3840 x 2160, browser zoom 100%)
 
 Answer **Yes** to the graphics question. Press **a clear picture** once beforehand, press **Download and check**, and wait for the rating, so the photo check is already downloaded. Record in the same browser without clearing its data.
 
 **Recording settings**
 
-- Record the screen with a screen recorder such as OBS at a constant 30 fps, 1920 x 1080. Do not stitch screenshots together, and do not change the frame rate afterwards.
+- Record the screen with a screen recorder such as OBS at a constant 60 fps, 3840 x 2160. Do not stitch screenshots together, and do not change the frame rate afterwards.
 - Turn on the browser's hardware acceleration, plug in the computer, and close other heavy programs.
 - Move the mouse and scroll slowly and evenly. Play each clip back and re-record it if the pet or the scrolling stutters.
 - Keep something happening. Trim any stretch where nothing moves for more than 3 seconds.
@@ -31,7 +31,7 @@ Answer **Yes** to the graphics question. Press **a clear picture** once beforeha
 Make a product demonstration video for a hackathon entry. It must be AT MOST 2 minutes 58 seconds.
 
 PROJECT
-AI Fur-Raiser, an entry in "PetFinder.my - AI Fur Good" on Kaggle. It is a digital fundraising
+Rumahward, an entry in "PetFinder.my - AI Fur Good" on Kaggle. It is a digital fundraising
 system for the care of rescued pets waiting for a home. It is not an official PetFinder.my service.
 
 AUDIENCE
@@ -62,7 +62,7 @@ HOW TO BUILD IT
 - LAYOUT: never cover the product with text. In every product scene, scale the recording to 1707 x 960,
   centre it at the top, and put subtitles only in the 120 pixel solid band below it. Short captions and
   clip labels go in that band too.
-- SMOOTHNESS: export at a constant 30 fps. Do not drop, duplicate or interpolate frames to change speed.
+- SMOOTHNESS: export at a constant 60 fps. Do not drop, duplicate or interpolate frames to change speed.
   No product shot may sit still for more than 3 seconds: trim it, or zoom slowly on what is being said.
 - RESCUER SCENE (C6): the shot must end with a care goal amount, a photo popularity rating and the
   reasons visible. If the clip shows a dash or "Scoring...", stop and ask for a new clip.
@@ -73,7 +73,7 @@ HOW TO BUILD IT
 
 SCRIPT (time | clip | narration)
 
-0:00 | C1 | A rescued pet can wait months for a home. Food and vet bills do not wait. AI Fur-Raiser helps a
+0:00 | C1 | A rescued pet can wait months for a home. Food and vet bills do not wait. Rumahward helps a
 rescuer raise that money with one link.
 
 0:11 | C2 | Max is a made-up senior dog with a hurt leg. His donors see his story and the chance that he
@@ -113,20 +113,20 @@ has tried it. The model misses most long waits among solo kittens, and it is unt
 
 2:33 | C9 | Next: a server to verify rescuers and receipts, real payments, and a test with real users.
 
-2:42 | end card | AI Fur-Raiser. One link from a care need to a receipt.
-End card text: live site: ai-fur-raiser.pages.dev | code: github.com/rishi12102005/petfinder-ai-fur-raiser- |
-notebook: kaggle.com/code/rishirajasekhar/ai-fur-raiser-model | All pets are fictional. No real money moves. Narration: synthetic voice.
+2:42 | end card | Rumahward. Care for the way home. One link from a care need to a receipt.
+End card text: live site: rumahward.pages.dev | code: github.com/rishi12102005/petfinder-ai-fur-raiser- |
+notebook: kaggle.com/code/rishirajasekhar/rumahward-model | All pets are fictional. No real money moves. Narration: synthetic voice.
 
 CHECK BEFORE EXPORTING
 Length under 2:58. Every number matches the script. Every product shot comes from C1 to C9.
 Text readable on a phone. Subtitles match the voice. No subtitle or label covers the product.
 The rescuer scene shows the amount, the rating and the reasons. No still shot longer than 3 seconds.
-No square brackets anywhere on screen. Constant 30 fps. Export 1080p MP4.
+No square brackets anywhere on screen. Constant 60 fps. Export 4K MP4.
 ```
 
 ## Before you upload
 
-- Publish the site, merge the code and make the notebook public first, so the links work. The live site is https://ai-fur-raiser.pages.dev.
+- Publish the site, merge the code and make the notebook public first, so the links work. The live site is https://rumahward.pages.dev.
 - Open both links in a private window to check them.
 - Watch the whole export once with sound: check smoothness, voice, and that subtitles match.
 - If you use your own voice, remove "Narration: synthetic voice".

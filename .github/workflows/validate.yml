@@ -75,4 +75,4 @@ jobs:
             echo "Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets before deployment."
             exit 1
           fi
-          npx --yes wrangler@4.176.0 pages deploy ./app --project-name=ai-fur-raiser --branch=main --commit-hash="$GITHUB_SHA"
+          npx --yes wrangler@4.176.0 pages deploy ./app --project-name=rumahward --branch=main --commit-hash="$GITHUB_SHA"

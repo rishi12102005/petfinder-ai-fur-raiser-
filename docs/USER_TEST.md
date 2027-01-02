@@ -1,5 +1,11 @@
 # 30-minute user test
 
+App: https://rumahward.pages.dev
+
+Message you can forward:
+
+> I built a practice app that helps rescuers raise money for a pet's care. No real money moves. Could you try it for 10 minutes and tell me where you get stuck? https://rumahward.pages.dev
+
 For 3 to 5 people from your own circle: someone who has rescued or fostered an animal if possible, and someone who has given to a cause online. The host advises against approaching Malaysian shelters.
 
 Tell them it is a practice app and no money moves. Do not help while they try. Note no names.

@@ -1,8 +1,8 @@
-# AI Fur-Raiser: care sponsorships that run in the visitor's browser
+# Rumahward, care for the way home: sponsorships in the visitor's browser
 
 ## The problem
 
-Donors need to know what their money supports. AI Fur-Raiser estimates a >30-day wait, turns profiles into editable care milestones and checks optional photos, all as a static browser app; images stay on-device. This is a contest entry, not an official PetFinder.my service.
+Donors need to know what their money supports. Rumahward estimates a >30-day wait, turns profiles into editable care milestones and checks optional photos, all as a static browser app; images stay on-device. Donors and sponsors pay; money is held until a receipt; hosting costs RM 0 a month per 1,000 users. This is a contest entry, not an official PetFinder.my service.
 
 ## Model 1: long-stay risk
 
@@ -27,18 +27,16 @@ Donors need to know what their money supports. AI Fur-Raiser estimates a >30-day
 
 ## A second answer: still waiting after 100 days
 
-On request, the app estimates waiting over 100 days (28% of listings), never changing goals or sponsor order. A rule set before the final run shipped photo terms only if their 95% rescuer interval over profile exceeded zero with no worse Brier.
+On request, the app estimates waiting over 100 days (28% of listings), never changing goals or sponsor order.
 
 | 100-day model (development folds) | ROC-AUC | Brier |
 |---|---|---|
 | Profile | 0.755 | 0.167 |
 | With photo | 0.779 | 0.161 |
 
-Do not compare with 30-day scores.
-
 ## Food budget per goal
 
-We compared `1 + round(3 × risk)` against out-of-fold cut-offs, capped at four months (data ends at 100 days).
+Cut-offs tuned on these listings, against `1 + round(3 × risk)`, capped at four months (data ends at 100 days).
 
 | Mean of three grouped development replays | Total budget | Long waits covered |
 |---|---|---|
@@ -70,7 +68,7 @@ Balanced covers 310 more long-stay plans than risk-first (2,304 vs 1,994). None 
 
 ## Model 2: photo check
 
-**Data:** 9,912 `petfinder-pawpularity-score` photos and 12,469 development listing first photos. **Model:** PE-Core-B16 (Meta, Apache-2.0), frozen, as a 98 MB 8-bit ONNX file, with small linear heads for popularity, photo labels and the wait. Each split holds out a fifth of the photos and a fifth of the rescuers. PE-Core was picked from four screened encoders. We removed our earlier network, which started from ImageNet weights, and its DINOv2 and SigLIP2 teachers. PE-Core's authors state no ImageNet use; its data curation is not fully described.
+**Data:** 9,912 `petfinder-pawpularity-score` photos and 12,469 development listing first photos. **Model:** PE-Core-B16 (Meta, Apache-2.0), frozen, as a 98 MB 8-bit ONNX file, with small linear heads for popularity, photo labels and the wait. Each split holds out a fifth of photos and rescuers. PE-Core's authors state no ImageNet use; its data curation is not fully described.
 
 | Model | RMSE | Spearman |
 |---|---|---|
@@ -103,6 +101,16 @@ Rescuers share milestone links (food, vaccines, deworming, sterilization, injury
 **All money movement is simulated.** Illustrative fees use [Billplz Basic](https://main.billplz.com/pricing): 1.5% DuitNow QR (default), RM 1.25 FPX, 1.8% card, plus [RM 50 QR activation](https://main.billplz.com/terms). Default costs are editable assumptions; [SPCA Selangor](https://www.spca.org.my/what-we-do/spay-neuter/) lists RM 50 vaccination, RM 5 deworming, and RM 120 (cat) / RM 180 (dog) spay/neuter vs our RM 60, RM 5, RM 150 defaults. Demo pets are our own 3D models. Data: PetFinder.my Adoption Prediction and Pawpularity.
 
 **Abuse safeguards:** input caps, header checks, pledge limits, and signed links that detect tampering and strip contact patterns. A person must review payouts if media shifts risk >10 points, the goal exceeds RM 2,500, or a serious injury is claimed. On 2,400 simulated listings, review caught >=99% of false media and litter claims (7.7% false alarms) but only 1.2% of false vaccination claims (~RM 111 each). Production needs a server and verified rescuers.
+
+## Launch plan (proposed, not yet run)
+
+**Payers:** donors (a small named need with a receipt) and corporate sponsors (a capped match, a funding rule, a record). Rescuers pay nothing.
+
+- **Days 1–30:** PetFinder.my or one partner rescue verifies 5–10 rescuers; practice pledges only.
+- **Days 31–60:** add a small server, one payment gateway and receipt checks; cap each campaign at RM 500.
+- **Days 61–90:** open one sponsor match; publish pledged, released and refunded totals.
+
+Nothing stops fake rescuers today. Launch needs identity checks, payouts to verified accounts or vets, receipt review and refunds: 20 reviews at 10 minutes is 3.3 hours.
 
 ## Monthly cost per 1,000 active users, break-even
 
@@ -137,17 +145,17 @@ Middle case: about 10 median care plans (RM 455) a year. Net deducts only the 1.
 
 ## Reliability & limitations
 
-On 200 real profiles, browser and notebook risks match. On 30 real photos, Chrome and Python differ by <= 0.04/100 with identical tips. Data is historical and self-reported, nothing connects to PetFinder.my, the app is English only, and no real rescuers or donors have tried it.
+Browser and notebook agree on 200 profiles and 30 photos (within 0.04/100). Data is historical and self-reported; the app is English only and unconnected to PetFinder.my. No real rescuers or donors have tried it.
 
 ## Beyond Malaysia
 
-We trained the task-specific models on historical PetFinder.my labels using pretrained photo encoders. We have no evidence of accuracy elsewhere. Other regions would need local validation of listings, breeds, care costs, language and payment assumptions. The host asks for adaptable tools: visitors can set their currency and local care costs. The State field, fees and payment rails stay Malaysian until retrained and replaced.
+Models learned from Malaysian listings; accuracy elsewhere is untested. Visitors can set currency and care costs, but breeds, State, fees, language and payment rails need local replacement and validation.
 
 ## Code, disclosure and links
 
-Code is MIT (`LICENSE`), docs are CC BY 4.0 (`LICENSE-DOCS`). Claude Code, Google Antigravity and OpenAI Codex helped draft code, audits and tests. Run `python tools/verify_run.py data/review/pe_run` to check the saved development predictions locally.
+Code is MIT (`LICENSE`), docs are CC BY 4.0 (`LICENSE-DOCS`). Claude Code, Google Antigravity and OpenAI Codex helped draft code, audits and tests.
 
-- **GitHub repository:** link pending ([earlier repo](https://github.com/rishi12102005/petfinder-ai-fur-raiser-)).
-- **Cloudflare Pages demo:** https://ai-fur-raiser.pages.dev
-- **Public Kaggle Notebook:** link pending ([source](../notebooks/petfinder_fundraising_model.ipynb)).
-- **YouTube video:** link pending (`submission/media/walkthrough.mp4`).
+- **GitHub repository:** https://github.com/rishi12102005/petfinder-ai-fur-raiser-
+- **Cloudflare Pages demo:** https://rumahward.pages.dev
+- **Kaggle Notebook:** https://www.kaggle.com/code/rishirajasekhar/rumahward-model
+- **YouTube video:** link pending.
